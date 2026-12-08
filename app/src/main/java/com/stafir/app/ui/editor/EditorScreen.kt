@@ -34,6 +34,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.CenterFocusStrong
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Compare
 import androidx.compose.material.icons.filled.Crop
@@ -110,7 +111,13 @@ import kotlin.math.roundToInt
 private enum class EditorTab(val italian: String) { CROP("Ritaglia"), ADJUST("Regola"), FILTERS("Filtri"), AI("AI") }
 
 /** Le regolazioni manuali, in ordine di utilità. */
-private enum class Tool(val italian: String, val get: (Adjustments) -> Float, val set: (Adjustments, Float) -> Adjustments) {
+private enum class Tool(
+    val italian: String,
+    val get: (Adjustments) -> Float,
+    val set: (Adjustments, Float) -> Adjustments,
+    val min: Float = -1f,
+) {
+    DEBLUR("Correggi sfocatura", { it.deblur }, { a, v -> a.copy(deblur = v) }, min = 0f),
     EXPOSURE("Esposizione", { it.exposure }, { a, v -> a.copy(exposure = v) }),
     BRIGHTNESS("Luminosità", { it.brightness }, { a, v -> a.copy(brightness = v) }),
     CONTRAST("Contrasto", { it.contrast }, { a, v -> a.copy(contrast = v) }),
@@ -177,6 +184,7 @@ fun EditorScreen(vm: GalleryViewModel, mediaId: Long, onClose: () -> Unit) {
 
     var tab by remember { mutableStateOf(EditorTab.ADJUST) }
     var tool by remember { mutableStateOf(Tool.EXPOSURE) }
+    var rendering by remember { mutableStateOf(false) }
     var rendered by remember { mutableStateOf<ImageBitmap?>(null) }
     var geoSize by remember { mutableStateOf(Size(1f, 1f)) }
     var showOriginal by remember { mutableStateOf(false) }
@@ -212,6 +220,7 @@ fun EditorScreen(vm: GalleryViewModel, mediaId: Long, onClose: () -> Unit) {
         val src = source ?: return@LaunchedEffect
         snapshotFlow { state to (tab == EditorTab.CROP) }.collectLatest { (s, cropping) ->
             delay(20)
+            rendering = true
             val bmp = withContext(Dispatchers.Default) {
                 val geo = geometry(src, s)
                 val framed = if (cropping) geo else EditRenderer.crop(geo, s.crop)
@@ -219,6 +228,7 @@ fun EditorScreen(vm: GalleryViewModel, mediaId: Long, onClose: () -> Unit) {
                 Triple(EditRenderer.colors(framed, s, mask), geo.width, geo.height)
             }
             rendered = bmp.first.asImageBitmap()
+            rendering = false
             geoSize = Size(bmp.second.toFloat(), bmp.third.toFloat())
         }
     }
@@ -332,6 +342,9 @@ fun EditorScreen(vm: GalleryViewModel, mediaId: Long, onClose: () -> Unit) {
                     }
                 }
             }
+            if (rendering && rendered != null) {
+                CircularProgressIndicator(Modifier.align(Alignment.TopEnd).padding(8.dp).size(20.dp), strokeWidth = 2.dp, color = Color.White)
+            }
             if (showOriginal) {
                 Text(
                     "Originale", color = Color.White, fontSize = 12.sp,
@@ -374,6 +387,13 @@ fun EditorScreen(vm: GalleryViewModel, mediaId: Long, onClose: () -> Unit) {
                                 commit(state.copy(adjust = auto))
                                 Toast.makeText(ctx, "Foto migliorata: puoi ritoccare i valori in «Regola»", Toast.LENGTH_SHORT).show()
                             }
+                        },
+                        onDeblur = {
+                            val current = state.adjust.deblur
+                            commit(state.copy(adjust = state.adjust.copy(deblur = if (current > 0f) current else 0.6f)))
+                            tool = Tool.DEBLUR
+                            tab = EditorTab.ADJUST
+                            Toast.makeText(ctx, "Sfocatura corretta: regola l'intensità con il cursore", Toast.LENGTH_SHORT).show()
                         },
                         onEffect = { commit(state.copy(ai = it)) },
                         onLive = { live(state.copy(aiStrength = it)) }, onEnd = { endGesture() },
@@ -490,7 +510,7 @@ private fun AdjustTools(adjust: Adjustments, tool: Tool, onTool: (Tool) -> Unit,
             }
             item { if (!adjust.isIdentity) TextButton(onClick = onReset) { Text("Azzera tutto") } }
         }
-        ValueSlider(tool.italian, tool.get(adjust), -1f..1f, { onLive(tool.set(adjust, (it * 100).roundToInt() / 100f)) }, onEnd)
+        ValueSlider(tool.italian, tool.get(adjust), tool.min..1f, { onLive(tool.set(adjust, (it * 100).roundToInt() / 100f)) }, onEnd)
     }
 }
 
@@ -519,11 +539,26 @@ private fun FilterTools(state: EditState, thumbs: Map<PhotoFilter, ImageBitmap>,
 }
 
 @Composable
-private fun AiTools(state: EditState, status: String?, onAuto: () -> Unit, onEffect: (AiEffect) -> Unit, onLive: (Float) -> Unit, onEnd: () -> Unit) {
+private fun AiTools(
+    state: EditState,
+    status: String?,
+    onAuto: () -> Unit,
+    onDeblur: () -> Unit,
+    onEffect: (AiEffect) -> Unit,
+    onLive: (Float) -> Unit,
+    onEnd: () -> Unit,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            OutlinedButton(onClick = onAuto) {
-                Icon(Icons.Filled.AutoAwesome, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Migliora automaticamente")
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            item {
+                OutlinedButton(onClick = onAuto) {
+                    Icon(Icons.Filled.AutoAwesome, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Migliora automaticamente")
+                }
+            }
+            item {
+                OutlinedButton(onClick = onDeblur) {
+                    Icon(Icons.Filled.CenterFocusStrong, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Correggi sfocatura")
+                }
             }
         }
         LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

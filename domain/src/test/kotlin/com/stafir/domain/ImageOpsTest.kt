@@ -154,4 +154,29 @@ class ImageOpsTest {
     }
 
     private fun round(v: Float) = Math.round(v * 1000) / 1000f
+
+    @Test fun deblurRestoresEdges() {
+        val w = 1440; val h = 12 // larghezza tipica dell'anteprima: la correzione è proporzionale alla foto
+        val sharp = IntArray(w * h) { i -> if (i % w < 720) rgb(60, 60, 60) else rgb(190, 190, 190) }
+        val blurred = ImageOps.gaussianBlur(sharp, w, h, 6)
+        val fixed = ImageOps.deblur(blurred, w, h, 1f)
+        fun edge(px: IntArray) = lum(px[6 * w + 722]) - lum(px[6 * w + 717])
+        assertTrue("bordo più netto: ${edge(blurred)} -> ${edge(fixed)}", edge(fixed) > edge(blurred) + 10)
+        // zone uniformi restano uguali
+        val flat = IntArray(w * h) { rgb(120, 130, 140) }
+        val same = ImageOps.deblur(flat, w, h, 1f)
+        assertTrue(same.all { kotlin.math.abs(lum(it) - lum(flat[0])) <= 2 })
+        // attraverso adjust, e i colori non si invertono
+        val viaAdjust = ImageOps.adjust(blurred, w, h, Adjustments(deblur = 1f))
+        assertTrue(viaAdjust.contentEquals(fixed))
+        assertTrue(ImageOps.boxesForGauss(3f, 3).all { it >= 1 })
+    }
+
+    @Test fun gaussianFKeepsMean() {
+        val w = 30; val h = 30
+        val src = FloatArray(w * h) { if (it == 15 * w + 15) 90f else 0f }
+        val out = ImageOps.gaussianF(src, w, h, 2f)
+        assertEquals(90f, out.sum(), 0.5f)
+        assertTrue(out[15 * w + 15] < 90f && out[15 * w + 17] > 0f)
+    }
 }

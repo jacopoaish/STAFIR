@@ -28,6 +28,8 @@ data class Adjustments(
     val sharpness: Float = 0f,
     val mono: Float = 0f,
     val sepia: Float = 0f,
+    /** Correzione della sfocatura (0..1): ricostruisce i dettagli di foto sfocate o leggermente mosse. */
+    val deblur: Float = 0f,
 ) {
     val isIdentity: Boolean get() = this == Adjustments()
 
@@ -38,12 +40,14 @@ data class Adjustments(
         vibrance = c(vibrance + o.vibrance), warmth = c(warmth + o.warmth), tint = c(tint + o.tint), fade = c(fade + o.fade),
         vignette = c(vignette + o.vignette), sharpness = c(sharpness + o.sharpness),
         mono = (mono + o.mono).coerceIn(0f, 1f), sepia = (sepia + o.sepia).coerceIn(0f, 1f),
+        deblur = (deblur + o.deblur).coerceIn(0f, 1f),
     )
 
     /** Le stesse regolazioni più leggere o più forti (intensità di un filtro). */
     fun scaled(k: Float) = Adjustments(
         exposure * k, brightness * k, contrast * k, highlights * k, shadows * k, saturation * k, vibrance * k,
         warmth * k, tint * k, fade * k, vignette * k, sharpness * k, (mono * k).coerceIn(0f, 1f), (sepia * k).coerceIn(0f, 1f),
+        (deblur * k).coerceIn(0f, 1f),
     )
 
     private fun c(v: Float) = v.coerceIn(-1f, 1f)
@@ -124,8 +128,11 @@ class Mask(val width: Int, val height: Int, val values: FloatArray) {
 object ImageOps {
 
     /** Applica le regolazioni ai pixel (in un nuovo array). */
-    fun adjust(src: IntArray, w: Int, h: Int, a: Adjustments): IntArray {
-        if (a.isIdentity) return src.copyOf()
+    fun adjust(input: IntArray, w: Int, h: Int, a: Adjustments): IntArray {
+        if (a.isIdentity) return input.copyOf()
+        // la sfocatura si corregge per prima, sui dettagli originali
+        val src = if (a.deblur > 0f) deblur(input, w, h, a.deblur) else input
+        if (a.copy(deblur = 0f).isIdentity) return if (src === input) input.copyOf() else src
         val out = IntArray(src.size)
         val expMul = 2f.pow(a.exposure * 1.5f)
         val gamma = 1f / (1f + a.brightness * 0.6f).coerceAtLeast(0.2f)
@@ -209,6 +216,122 @@ object ImageOps {
         }
         if (a.sharpness != 0f) return sharpen(out, w, h, a.sharpness)
         return out
+    }
+
+    /**
+     * Correzione della sfocatura con deconvoluzione di Richardson-Lucy: stima come era la foto
+     * prima di essere sfocata (sfocatura "a disco/gaussiana" tipica di fuori fuoco e piccoli movimenti).
+     * Lavora sulla luminanza, così i colori non si riempiono di disturbi. [strength] 0..1.
+     * La grandezza della sfocatura è proporzionale alla foto, quindi anteprima e salvataggio coincidono.
+     */
+    fun deblur(src: IntArray, w: Int, h: Int, strength: Float): IntArray {
+        if (strength <= 0f || w < 3 || h < 3) return src.copyOf()
+        val s = strength.coerceIn(0f, 1f)
+        val sigma = ((0.7f + 2.6f * s) * max(w, h) / 1440f).coerceAtLeast(0.5f)
+        val iterations = 5 + (s * 9).toInt()
+        val n = w * h
+        val lum = FloatArray(n)
+        for (i in 0 until n) {
+            val p = src[i]
+            lum[i] = (((p shr 16) and 0xFF) * 0.299f + ((p shr 8) and 0xFF) * 0.587f + (p and 0xFF) * 0.114f) / 255f + 0.004f
+        }
+        val est = lum.copyOf()
+        val ratio = FloatArray(n)
+        repeat(iterations) {
+            val conv = gaussianF(est, w, h, sigma)
+            parallelChunks(n) { a, b -> for (i in a until b) ratio[i] = lum[i] / max(conv[i], 0.004f) }
+            val corr = gaussianF(ratio, w, h, sigma)
+            val e = est
+            parallelChunks(n) { a, b ->
+                // freno: niente correzioni estreme (evita aloni e grana)
+                for (i in a until b) e[i] = (e[i] * corr[i].coerceIn(0.6f, 1.6f)).coerceIn(0f, 1.3f)
+            }
+        }
+        val out = IntArray(n)
+        for (i in 0 until n) {
+            val p = src[i]
+            val delta = ((est[i] - lum[i]) * 255f).coerceIn(-90f, 90f)
+            val r = (((p shr 16) and 0xFF) + delta).toInt().coerceIn(0, 255)
+            val g = (((p shr 8) and 0xFF) + delta).toInt().coerceIn(0, 255)
+            val b = ((p and 0xFF) + delta).toInt().coerceIn(0, 255)
+            out[i] = (p and -0x1000000) or (r shl 16) or (g shl 8) or b
+        }
+        return out
+    }
+
+    /** Sfocatura gaussiana veloce su valori decimali (tre passaggi a box per direzione). */
+    fun gaussianF(src: FloatArray, w: Int, h: Int, sigma: Float): FloatArray {
+        val boxes = boxesForGauss(sigma, 3)
+        var a = src.copyOf()
+        var b = FloatArray(src.size)
+        for (r in boxes) {
+            boxLineF(a, b, w, h, r, horizontal = true)
+            boxLineF(b, a, w, h, r, horizontal = false)
+        }
+        return a
+    }
+
+    /** Raggi di [n] sfocature a box che insieme approssimano una gaussiana di deviazione [sigma]. */
+    internal fun boxesForGauss(sigma: Float, n: Int): IntArray {
+        val wIdeal = sqrt(12.0 * sigma * sigma / n + 1)
+        var wl = kotlin.math.floor(wIdeal).toInt()
+        if (wl % 2 == 0) wl--
+        val wu = wl + 2
+        val mIdeal = (12.0 * sigma * sigma - n * wl * wl - 4.0 * n * wl - 3.0 * n) / (-4.0 * wl - 4)
+        val m = Math.round(mIdeal).toInt()
+        return IntArray(n) { i -> ((if (i < m) wl else wu) - 1) / 2 }
+    }
+
+    private fun boxLineF(src: FloatArray, dst: FloatArray, w: Int, h: Int, radius: Int, horizontal: Boolean) {
+        if (radius <= 0) { src.copyInto(dst); return }
+        val inv = 1f / (2 * radius + 1)
+        if (horizontal) {
+            parallelChunks(h) { from, to ->
+                for (line in from until to) {
+                    val base = line * w
+                    val first = src[base]
+                    val last = src[base + w - 1]
+                    var sum = 0f
+                    for (i in -radius..radius) sum += src[base + i.coerceIn(0, w - 1)]
+                    for (i in 0 until w) {
+                        dst[base + i] = sum * inv
+                        val outI = i - radius
+                        val inI = i + radius + 1
+                        sum += (if (inI < w) src[base + inI] else last) - (if (outI >= 0) src[base + outI] else first)
+                    }
+                }
+            }
+        } else {
+            // verticale riga per riga (somme per colonna): legge la memoria in ordine, molto più veloce
+            parallelChunks(w) { from, to ->
+                val n = to - from
+                val sum = FloatArray(n)
+                for (i in -radius..radius) {
+                    val row = i.coerceIn(0, h - 1) * w
+                    for (x in 0 until n) sum[x] += src[row + from + x]
+                }
+                for (y in 0 until h) {
+                    val row = y * w
+                    for (x in 0 until n) dst[row + from + x] = sum[x] * inv
+                    val inRow = minOf(y + radius + 1, h - 1) * w
+                    val outRow = maxOf(y - radius, 0) * w
+                    for (x in 0 until n) sum[x] += src[inRow + from + x] - src[outRow + from + x]
+                }
+            }
+        }
+    }
+
+    /** Divide il lavoro in blocchi e lo esegue su tutti i core del processore. */
+    private inline fun parallelChunks(count: Int, crossinline block: (from: Int, to: Int) -> Unit) {
+        val cores = Runtime.getRuntime().availableProcessors().coerceIn(1, 8)
+        if (count < 64 || cores == 1) { block(0, count); return }
+        val chunks = cores * 2
+        val size = (count + chunks - 1) / chunks
+        java.util.stream.IntStream.range(0, chunks).parallel().forEach { c ->
+            val from = c * size
+            val to = minOf(count, from + size)
+            if (from < to) block(from, to)
+        }
     }
 
     /** Nitidezza: positiva = più definita (maschera di contrasto), negativa = più morbida. */

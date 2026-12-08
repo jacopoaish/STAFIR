@@ -288,6 +288,7 @@ if tap "IMG_202503"; then
     wait_for "Regola" 20
     shot 26a-editor 2
     if tap "Filtri"; then sleep 2; tap "Filtro Drammatico"; shot 26b-editor-filtro 3; fi
+    if tap "AI"; then sleep 1; tap "Correggi sfocatura"; sleep 4; shot 26b2-editor-correggi-sfocatura 1; fi
     if tap "AI"; then
       sleep 1
       tap "Sfondo sfocato"
