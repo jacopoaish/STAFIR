@@ -53,8 +53,15 @@ jobs:
       - name: Verifica modello volti
         run: echo "d7c1f7f130376982c7004920ddc41925ac2e5aecf6522f476c8bbb3669db7013  ai/src/main/assets/models/facenet.tflite" | sha256sum -c -
 
+      - name: Cache Android per i test (Robolectric)
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-android-all-v1
+
       - name: Test automatici
-        run: ./gradlew --no-daemon testDebugUnitTest :domain:test
+        # Se il download di Robolectric si interrompe (problema di rete), ritenta una volta.
+        run: ./gradlew --no-daemon testDebugUnitTest :domain:test || { echo "Nuovo tentativo dei test"; sleep 20; ./gradlew --no-daemon testDebugUnitTest :domain:test; }
 
       - name: Compila APK
         run: ./gradlew --no-daemon :app:assembleRelease
