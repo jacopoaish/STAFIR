@@ -2,6 +2,12 @@ package com.stafir.app.ui.viewer
 
 import android.app.Activity
 import android.content.Intent
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.Wallpaper
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Edit
 import android.net.Uri
 import android.provider.MediaStore
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -93,7 +99,14 @@ import com.stafir.core.db.PersonName
 
 /** Visualizzatore a schermo intero: scorri tra le foto, pizzica per ingrandire, tocca per i comandi. */
 @Composable
-fun ViewerScreen(vm: GalleryViewModel, startIndex: Int, onBack: () -> Unit, onPerson: (Long) -> Unit, personId: Long? = null) {
+fun ViewerScreen(
+    vm: GalleryViewModel,
+    startIndex: Int,
+    onBack: () -> Unit,
+    onPerson: (Long) -> Unit,
+    personId: Long? = null,
+    onEdit: (Long) -> Unit = {},
+) {
     val source = remember(personId) { if (personId == null) vm.paging else vm.personPaging(personId) }
     val items = source.collectAsLazyPagingItems()
     // Aspetta che la lista sia pronta prima di posizionarsi sulla foto scelta
@@ -113,6 +126,7 @@ fun ViewerScreen(vm: GalleryViewModel, startIndex: Int, onBack: () -> Unit, onPe
     var chrome by remember { mutableStateOf(true) }
     var info by remember { mutableStateOf<MediaEntity?>(null) }
     var lensAsk by remember { mutableStateOf<MediaEntity?>(null) }
+    var moreMenu by remember { mutableStateOf(false) }
     val ctx = LocalContext.current
     val requestLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { r ->
         if (r.resultCode == Activity.RESULT_OK) vm.refresh()
@@ -153,6 +167,37 @@ fun ViewerScreen(vm: GalleryViewModel, startIndex: Int, onBack: () -> Unit, onPe
                         }
                     }
                 }
+                current?.let { m ->
+                    Box {
+                        IconButton(onClick = { moreMenu = true }) { Icon(Icons.Filled.MoreVert, "Altre azioni", tint = Color.White) }
+                        DropdownMenu(expanded = moreMenu, onDismissRequest = { moreMenu = false }) {
+                            if (!m.isVideo) {
+                                DropdownMenuItem(
+                                    text = { Text("Modifica con un'altra app…") },
+                                    leadingIcon = { Icon(Icons.Filled.Edit, null) },
+                                    onClick = { moreMenu = false; openWith(ctx, m, Intent.ACTION_EDIT, "Modifica con…") },
+                                )
+                            }
+                            DropdownMenuItem(
+                                text = { Text("Apri con un'altra app…") },
+                                leadingIcon = { Icon(Icons.AutoMirrored.Filled.OpenInNew, null) },
+                                onClick = { moreMenu = false; openWith(ctx, m, Intent.ACTION_VIEW, "Apri con…") },
+                            )
+                            if (!m.isVideo) {
+                                DropdownMenuItem(
+                                    text = { Text("Usa come… (sfondo, foto del contatto)") },
+                                    leadingIcon = { Icon(Icons.Filled.Wallpaper, null) },
+                                    onClick = { moreMenu = false; openWith(ctx, m, Intent.ACTION_ATTACH_DATA, "Usa come…") },
+                                )
+                            }
+                            DropdownMenuItem(
+                                text = { Text("Condividi…") },
+                                leadingIcon = { Icon(Icons.Filled.Share, null) },
+                                onClick = { moreMenu = false; share(ctx, m) },
+                            )
+                        }
+                    }
+                }
             }
         }
         AnimatedVisibility(chrome && current != null, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.BottomCenter)) {
@@ -169,6 +214,9 @@ fun ViewerScreen(vm: GalleryViewModel, startIndex: Int, onBack: () -> Unit, onPe
                     requestLauncher.launch(IntentSenderRequest.Builder(pi.intentSender).build())
                 }) {
                     Icon(if (m.isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder, "Preferito", tint = Color.White)
+                }
+                if (!m.isVideo) {
+                    IconButton(onClick = { onEdit(m.id) }) { Icon(Icons.Filled.Edit, "Modifica", tint = Color.White) }
                 }
                 if (!m.isVideo) {
                     IconButton(onClick = {
@@ -250,6 +298,20 @@ private fun FullImage(m: MediaEntity) {
             }
         },
     )
+}
+
+/** Passa la foto o il video a un'altra app (modifica, apertura, sfondo…), scegliendo dall'elenco di Android. */
+private fun openWith(ctx: android.content.Context, m: MediaEntity, action: String, title: String) {
+    val intent = Intent(action).apply {
+        setDataAndType(m.contentUri(), m.mimeType ?: if (m.isVideo) "video/*" else "image/*")
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        if (action == Intent.ACTION_ATTACH_DATA) putExtra("mimeType", m.mimeType ?: "image/*")
+    }
+    try {
+        ctx.startActivity(Intent.createChooser(intent, title))
+    } catch (_: Exception) {
+        android.widget.Toast.makeText(ctx, "Nessuna app disponibile per questa azione", android.widget.Toast.LENGTH_LONG).show()
+    }
 }
 
 private fun share(ctx: android.content.Context, m: MediaEntity) {

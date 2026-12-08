@@ -2,6 +2,17 @@
 1. Dal telefono scarica il file **Stafir-fase2-buildN.apk** qui sotto (sezione *Assets*).
 2. Aprilo e tocca **Installa**: si installa sopra la Fase 1 senza perdere nulla (le foto già analizzate vengono solo ripassate per cercare i volti).
 
+## Novità: editor delle foto e condivisione con qualunque app
+1. Apri una foto → tocca **✏️ «Modifica»** nella barra in basso. Si apre l'editor con 4 schede in basso: **Ritaglia · Regola · Filtri · AI**.
+2. **Ritaglia**: ruota di 90°, specchia, proporzioni (**Libero, Originale, 1:1, 4:3, 3:4, 16:9, 9:16**), trascina gli angoli o il riquadro, cursore **«Raddrizza»** (in gradi).
+3. **Regola**: Esposizione, Luminosità, Contrasto, Luci, Ombre, Saturazione, Vividezza, Temperatura, Tinta, Sbiadito, Vignettatura, Nitidezza (un pallino • indica quelle cambiate; «Azzera tutto»).
+4. **Filtri**: 10 filtri con anteprima (Vivace, Caldo, Freddo, Drammatico, Vintage, Pastello, Notte, Bianco e nero, Noir, Seppia) e **intensità** regolabile.
+5. **AI**: **«Migliora automaticamente»**; effetti sul soggetto trovato da solo: **Sfondo sfocato** (con intensità), **Colore solo sul soggetto**, **Sfondo bianco**, **Sfondo trasparente** (salva in PNG). Tutto sul telefono.
+6. In alto: **↶ Annulla / ↷ Ripristina**, e **tieni premuto ◧** per confrontare con l'originale.
+7. **Salva → «Salva una copia»** oppure **«Salva e condividi…»**: la copia compare accanto all'originale (stessa data e luogo). **L'originale non viene mai modificato.**
+8. Menu **⋮** in alto nel visualizzatore: **«Modifica con un'altra app…»** (es. editor di Xiaomi, Google Foto, Snapseed), **«Apri con un'altra app…»**, **«Usa come…»** (sfondo, foto del contatto), **«Condividi…»**.
+9. **Condividi** (dalla foto o selezionandone tante): si può mandare a **qualunque app** che accetta foto e video — mail, WhatsApp, Telegram, Drive, app di intelligenza artificiale (ChatGPT, Gemini, Claude…), ecc.
+
 ## Novità: ricerca dettagliata e Google Lens
 A. **Impostazioni → Riconoscimento**: nuovo interruttore **«Testo, scontrini e documenti»** (acceso). Metti il telefono **in carica**: le foto già analizzate che sembrano contenere testo (documenti, cartelli, screenshot) vengono **lette** una volta sola.
 B. Cerca **«scontrini»**: compaiono gli scontrini, le ricevute e le fatture (riconosciuti dal testo: TOTALE, IVA, prezzi…). Sotto la barra: **«Ho capito: 🧾 Scontrini e ricevute»**.

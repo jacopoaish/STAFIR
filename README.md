@@ -62,6 +62,7 @@ app/     Interfaccia (Jetpack Compose, Material 3), worker in background, impost
 | Luoghi | GeoNames città > 15.000 ab. (CC BY 4.0), incluso | — |
 | Volti | Fase 2: ML Kit Face Detection + FaceNet 128-d (TFLite, scaricato in compilazione e incluso nell'APK) | Modello più leggero su NPU |
 | Testo/scontrini | ML Kit Text Recognition (latino, incluso) | Solo foto con testo e screenshot; scontrini riconosciuti da parole e prezzi |
+| Editor: soggetto | ML Kit Subject Segmentation (Play Services) o Selfie Segmentation (incluso) | Sfondo sfocato, colore sul soggetto, sfondo bianco/trasparente |
 | Google Lens | App Google (esterna) | Pulsante nel visualizzatore: la foto viene inviata a Google solo su richiesta |
 
 ## Sviluppo

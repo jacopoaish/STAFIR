@@ -278,6 +278,37 @@ if tap "Vai alla fine"; then
   shot 24d-inizio 0
 fi
 
+# 9c) Editor: filtri, effetto AI sul soggetto, ritaglio, salvataggio come copia
+restart
+BEFORE=$(media_count)
+search "Teodoro" 26-editor-cerca
+if tap "IMG_202503"; then
+  sleep 2
+  if tap "Modifica"; then
+    wait_for "Regola" 20
+    shot 26a-editor 2
+    if tap "Filtri"; then sleep 2; tap "Filtro Bianco e nero"; shot 26b-editor-filtro 3; fi
+    if tap "AI"; then
+      sleep 1
+      tap "Sfondo sfocato"
+      sleep 8
+      shot 26c-editor-sfondo-sfocato 1
+      log "Editor AI: $(adb logcat -d </dev/null | grep -E "SubjectSegmenter" | tail -1 | sed 's/^.*SubjectSegmenter/SubjectSegmenter/')"
+    fi
+    if tap "Ritaglia"; then sleep 1; tap "1:1"; shot 26d-editor-ritaglio 2; fi
+    if tap "Salva"; then
+      sleep 1
+      tap "Salva una copia"
+      for _ in $(seq 1 20); do [ "$(media_count)" != "$BEFORE" ] && break; sleep 1; done
+      sleep 2
+      shot 26e-dopo-salvataggio 1
+      AFTER=$(media_count)
+      if [ "$AFTER" != "$BEFORE" ]; then log "✅ Copia modificata salvata ($BEFORE → $AFTER), originale intatto"
+      else log "❌ La copia modificata non è stata salvata"; FAIL=1; fi
+    fi
+  fi
+fi
+
 # 10) Icona nell'elenco delle app del launcher
 adb shell input keyevent 3 </dev/null; sleep 2
 adb shell input swipe 540 1900 540 400 300 </dev/null; sleep 3

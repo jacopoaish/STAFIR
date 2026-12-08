@@ -15,6 +15,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import com.stafir.app.ui.editor.EditorScreen
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.stafir.app.system.Permissions
@@ -82,7 +83,11 @@ class MainActivity : ComponentActivity() {
                             startIndex = entry.arguments?.getInt("index") ?: 0,
                             onBack = { nav.popBackStack() },
                             onPerson = { id -> nav.navigate("person/$id") },
+                            onEdit = { id -> nav.navigate("edit/$id") },
                         )
+                    }
+                    composable("edit/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { entry ->
+                        EditorScreen(vm = gallery, mediaId = entry.arguments?.getLong("id") ?: 0L, onClose = { nav.popBackStack() })
                     }
                     composable("people") {
                         PeopleScreen(vm = gallery, onBack = { nav.popBackStack() }, onPerson = { id -> nav.navigate("person/$id") })
@@ -110,6 +115,7 @@ class MainActivity : ComponentActivity() {
                             onBack = { nav.popBackStack() },
                             onPerson = { other -> if (other == id) nav.popBackStack() else nav.navigate("person/$other") },
                             personId = id,
+                            onEdit = { mediaId -> nav.navigate("edit/$mediaId") },
                         )
                     }
                     composable("settings") {

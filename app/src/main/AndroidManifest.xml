@@ -23,7 +23,8 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
-    <!-- Nessun permesso INTERNET: in Fase 1 nessun dato può lasciare il telefono. -->
+    <!-- Nessun permesso INTERNET: nessun dato può lasciare il telefono (anche se una libreria lo chiedesse). -->
+    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
 
     <application
         android:name=".StafirApp"
@@ -35,6 +36,9 @@
         android:largeHeap="true"
         android:theme="@style/Theme.Stafir"
         android:enableOnBackInvokedCallback="true">
+
+        <!-- Modello "soggetti" per l'editor: lo scarica Google Play Services (non Stafir), una volta sola. -->
+        <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="subject_segment" />
 
         <activity
             android:name=".MainActivity"
