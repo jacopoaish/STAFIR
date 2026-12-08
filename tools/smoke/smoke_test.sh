@@ -310,6 +310,36 @@ if tap "IMG_202503"; then
   fi
 fi
 
+# 9d) Video: taglio e fotogramma salvato come foto
+restart
+BEFORE=$(media_count)
+search "video" 27-video-cerca
+if tap "VID_20230815"; then
+  sleep 3
+  if tap "Modifica"; then
+    wait_for "Taglia il video" 20
+    shot 27a-video-editor 2
+    tap "Riproduci"; sleep 2; tap "Pausa"
+    tap "Fine qui"
+    shot 27b-video-fine-qui 1
+    if tap "Salva fotogramma come foto"; then sleep 4; fi
+    if tap "Salva"; then
+      sleep 1
+      tap "Salva come nuovo video"
+      for _ in $(seq 1 60); do [ -z "$(find_node "Taglia il video" --any)" ] && break; sleep 1; done
+      sleep 3
+      shot 27c-video-salvato 1
+      AFTER=$(media_count)
+      log "Video: $BEFORE → $AFTER"
+      [[ "${AFTER#* foto, }" != "${BEFORE#* foto, }" ]] && log "✅ Video tagliato salvato come nuovo video" || { log "❌ Video tagliato non salvato"; FAIL=1; }
+      [[ "${AFTER%% foto*}" != "${BEFORE%% foto*}" ]] && log "✅ Fotogramma salvato come foto" || log "⚠️ Fotogramma non salvato"
+      DUR=$(adb shell content query --uri content://media/external/video/media --projection _display_name:duration </dev/null | grep tagliato)
+      log "Video tagliato: $DUR"
+    fi
+  fi
+fi
+adb logcat -d </dev/null | grep -iE "Transformer|ExportException" | tail -5 | while IFS= read -r l; do log "    $l"; done
+
 # 10) Icona nell'elenco delle app del launcher
 adb shell input keyevent 3 </dev/null; sleep 2
 adb shell input swipe 540 1900 540 400 300 </dev/null; sleep 3

@@ -215,8 +215,8 @@ fun ViewerScreen(
                 }) {
                     Icon(if (m.isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder, "Preferito", tint = Color.White)
                 }
-                if (!m.isVideo) {
-                    IconButton(onClick = { onEdit(m.id) }) { Icon(Icons.Filled.Edit, "Modifica", tint = Color.White) }
+                IconButton(onClick = { onEdit(m.id) }) {
+                    Icon(Icons.Filled.Edit, if (m.isVideo) "Modifica (taglia il video)" else "Modifica", tint = Color.White)
                 }
                 if (!m.isVideo) {
                     IconButton(onClick = {

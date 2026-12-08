@@ -86,6 +86,7 @@ dependencies {
     implementation(libs.coil.video)
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.ui)
+    implementation(libs.media3.transformer)
     implementation(libs.coroutines.android)
     implementation(libs.exifinterface)
 
