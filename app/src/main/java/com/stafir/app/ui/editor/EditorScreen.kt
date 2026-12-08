@@ -463,10 +463,8 @@ private fun CropTools(state: EditState, imageAspect: Float, onCommit: (EditState
             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(ASPECTS) { (label, aspect) ->
                     val target = if (aspect == 0f) imageAspect else aspect
-                    val selected = when {
-                        aspect == null -> state.cropAspect == null
-                        else -> state.cropAspect != null && abs(state.cropAspect - target) < 0.001f
-                    }
+                    val locked = state.cropAspect
+                    val selected = if (target == null) locked == null else locked != null && abs(locked - target) < 0.001f
                     Chip(label, selected) {
                         if (target == null) onCommit(state.copy(cropAspect = null))
                         else onCommit(state.copy(cropAspect = target, crop = ImageOps.fitAspect(NRect(), target, imageAspect)))
