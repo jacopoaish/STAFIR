@@ -206,6 +206,9 @@ fun VideoEditorScreen(vm: GalleryViewModel, mediaId: Long, onClose: () -> Unit) 
                 Icon(Icons.Filled.Close, "Chiudi l'editor", tint = Color.White)
             }
             Text("Taglia il video", color = Color.White, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            IconButton(onClick = { saveFrame() }, enabled = progress < 0) {
+                Icon(Icons.Filled.PhotoCamera, "Salva fotogramma come foto", tint = Color.White)
+            }
             Box {
                 Button(onClick = { saveMenu = true }, enabled = progress < 0 && end - start >= MIN_CLIP_MS) {
                     if (progress >= 0) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text("Salva")
@@ -289,9 +292,6 @@ fun VideoEditorScreen(vm: GalleryViewModel, mediaId: Long, onClose: () -> Unit) 
                     colors = FilterChipDefaults.filterChipColors(labelColor = Color.White, iconColor = Color.White, selectedLabelColor = Color.Black, selectedContainerColor = Color.White),
                 )
                 TextButton(onClick = { start = 0; end = duration; mute = false }, enabled = edited) { Text("Ripristina") }
-                OutlinedButton(onClick = { saveFrame() }) {
-                    Icon(Icons.Filled.PhotoCamera, null, Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)); Text("Salva fotogramma come foto")
-                }
             }
         }
     }
