@@ -14,6 +14,7 @@ coil = "3.0.4"
 media3 = "1.5.1"
 mlkitLabeling = "17.0.9"
 mlkitFace = "16.1.7"
+mlkitText = "16.0.1"
 tflite = "2.16.1"
 coroutines = "1.9.0"
 exif = "1.3.7"
@@ -47,6 +48,7 @@ media3-exoplayer = { module = "androidx.media3:media3-exoplayer", version.ref = 
 media3-ui = { module = "androidx.media3:media3-ui", version.ref = "media3" }
 mlkit-image-labeling = { module = "com.google.mlkit:image-labeling", version.ref = "mlkitLabeling" }
 mlkit-face-detection = { module = "com.google.mlkit:face-detection", version.ref = "mlkitFace" }
+mlkit-text-recognition = { module = "com.google.mlkit:text-recognition", version.ref = "mlkitText" }
 tflite = { module = "org.tensorflow:tensorflow-lite", version.ref = "tflite" }
 coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }

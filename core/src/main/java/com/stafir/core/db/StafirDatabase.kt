@@ -7,7 +7,7 @@ import androidx.room.RoomDatabase
 
 @Database(
     entities = [MediaEntity::class, MediaLabelEntity::class, MediaFtsEntity::class, UiVersionEntity::class, FaceEntity::class, PersonEntity::class],
-    version = 3,
+    version = 4,
     exportSchema = false,
 )
 abstract class StafirDatabase : RoomDatabase() {
@@ -17,7 +17,7 @@ abstract class StafirDatabase : RoomDatabase() {
     companion object {
         fun create(context: Context): StafirDatabase =
             Room.databaseBuilder(context.applicationContext, StafirDatabase::class.java, "stafir.db")
-                .addMigrations(MIGRATION_2_3)
+                .addMigrations(MIGRATION_2_3, MIGRATION_3_4)
                 // Da qui in avanti ogni cambio di struttura ha una migrazione vera (nomi delle persone,
                 // correzioni e analisi non si perdono). Il ripiego distruttivo resta solo per versioni di prova molto vecchie.
                 .fallbackToDestructiveMigrationFrom(1)
@@ -35,5 +35,12 @@ val MIGRATION_2_3 = object : androidx.room.migration.Migration(2, 3) {
         db.execSQL("CREATE TABLE IF NOT EXISTS `person` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT, `centroid` BLOB NOT NULL, `faceCount` INTEGER NOT NULL, `coverFaceId` INTEGER, `hidden` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL)")
         db.execSQL("CREATE INDEX IF NOT EXISTS `index_person_name` ON `person` (`name`)")
         db.execSQL("ALTER TABLE `media` ADD COLUMN `facesVersion` INTEGER NOT NULL DEFAULT 0")
+    }
+}
+
+/** Lettura del testo (scontrini, documenti): le foto già analizzate verranno lette in seguito. */
+val MIGRATION_3_4 = object : androidx.room.migration.Migration(3, 4) {
+    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `media` ADD COLUMN `ocrVersion` INTEGER NOT NULL DEFAULT 0")
     }
 }

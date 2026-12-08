@@ -343,16 +343,20 @@ class GalleryViewModel(app: Application) : AndroidViewModel(app) {
     val kindStats: StateFlow<List<KindStat>> = stafir.syncTick
         .mapLatest { withContext(Dispatchers.IO) { dao.kindStats() } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
-    private val stateStats: Flow<Pair<List<StateStat>, Int>> = polled(2_000) {
+    private val stateStats: Flow<Triple<List<StateStat>, Int, Int>> = polled(2_000) {
         val s = settings.current
-        dao.stateStats() to (if (s.recognizeFaces) dao.facesPendingCount(AnalysisPipeline.FACES_VERSION, s.recognizeVideos) else 0)
+        Triple(
+            dao.stateStats(),
+            if (s.recognizeFaces) dao.facesPendingCount(AnalysisPipeline.FACES_VERSION, s.recognizeVideos) else 0,
+            if (s.recognizeText) dao.ocrPendingCount(AnalysisPipeline.OCR_VERSION, AnalysisPipeline.textLabels) else 0,
+        )
     }
     private val workInfo: Flow<WorkInfo?> = container.scheduler.analysisInfo
 
-    val analysis: StateFlow<AnalysisUi> = combine(stateStats, workInfo, settings.values) { (stats, facesPending), info, s ->
+    val analysis: StateFlow<AnalysisUi> = combine(stateStats, workInfo, settings.values) { (stats, facesPending, textPending), info, s ->
         val analyzed = stats.firstOrNull { it.analysisState == 1 }?.count ?: 0
         val failed = stats.firstOrNull { it.analysisState == -1 }?.count ?: 0
-        val pending = (stats.firstOrNull { it.analysisState == 0 }?.count ?: 0) + facesPending
+        val pending = (stats.firstOrNull { it.analysisState == 0 }?.count ?: 0) + maxOf(facesPending, textPending)
         val running = info?.state == WorkInfo.State.RUNNING
         val enqueued = info?.state == WorkInfo.State.ENQUEUED || info?.state == WorkInfo.State.BLOCKED
         val progress = info?.progress

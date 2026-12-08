@@ -5,6 +5,7 @@ import com.stafir.ai.FaceRecognizer
 import com.stafir.ai.FrameLoader
 import com.stafir.ai.MlKitSceneRecognizer
 import com.stafir.ai.RecognizedLabel
+import com.stafir.ai.TextReader
 import com.stafir.ai.mergeLabels
 import com.stafir.app.AppContainer
 import com.stafir.app.AppSettings
@@ -12,6 +13,7 @@ import com.stafir.core.db.MediaEntity
 import com.stafir.core.db.MediaLabelEntity
 import com.stafir.core.media.MediaMetadataReader
 import com.stafir.core.media.contentUri
+import com.stafir.domain.ReceiptDetector
 import com.stafir.domain.Source
 import com.stafir.domain.Vocabulary
 import java.text.SimpleDateFormat
@@ -50,6 +52,13 @@ class AnalysisPipeline(private val container: AppContainer) : AutoCloseable {
 
     private val facesLazy = lazy { FaceRecognizer(container.context) }
     private val faces by facesLazy
+
+    private val textLazy = lazy { TextReader() }
+    private val text by textLazy
+    val textModelName: String get() = "Lettura del testo (ML Kit, alfabeto latino)"
+
+    /** true se la lettura del testo (scontrini, documenti, screenshot) è attiva. */
+    fun ocrEnabled(s: AppSettings.Values) = s.recognizeText
 
     /** true se il riconoscimento volti è attivo e il modello è presente in questa build. */
     fun facesEnabled(s: AppSettings.Values) = s.recognizeFaces && faces.available
@@ -106,11 +115,40 @@ class AnalysisPipeline(private val container: AppContainer) : AutoCloseable {
                 version = VERSION,
             )
         }
-        // 4) Volti: ogni volto va alla persona giusta (o diventa una persona nuova)
+        // 4) Testo: solo nelle foto che sembrano contenerne (documenti, cartelli, screenshot…)
+        if (ocrEnabled(s) && !m.isVideo && (full || m.ocrVersion < OCR_VERSION)) {
+            val sceneLabels = if (full) labels.map { it.name } else container.database.mediaDao().labelsFor(m.id).map { it.label }
+            if (m.source == Source.SCREENSHOT.name || sceneLabels.any { it in Vocabulary.textLikeLabels }) {
+                readText(m)
+            } else {
+                container.database.mediaDao().setOcrVersion(m.id, OCR_VERSION)
+            }
+        }
+        // 5) Volti: ogni volto va alla persona giusta (o diventa una persona nuova)
         if (wantFaces) {
             container.faceIndex.addFaces(m.id, found)
             container.database.faceDao().setFacesVersion(m.id, FACES_VERSION)
         }
+    }
+
+    private suspend fun readText(m: MediaEntity) {
+        val dao = container.database.mediaDao()
+        val found = try {
+            val bmp = frames.thumbnail(m.contentUri(), 1600)
+            try { text.read(bmp) } finally { bmp.recycle() }
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            "" // testo illeggibile: la foto resta comunque analizzata
+        }
+        val clean = found.replace(Regex("\\s+"), " ").trim().take(MAX_OCR_CHARS)
+        val labels = buildList {
+            if (clean.count { it.isLetterOrDigit() } >= 15) add(MediaLabelEntity(m.id, Vocabulary.TEXT_OCR, 0.9f, text.id))
+            val receipt = ReceiptDetector.score(found)
+            if (receipt > 0f) add(MediaLabelEntity(m.id, Vocabulary.RECEIPT_OCR, receipt, text.id))
+        }
+        val extra = if (labels.any { it.label == Vocabulary.RECEIPT_OCR }) "$clean scontrino scontrini ricevuta" else clean
+        android.util.Log.i("AnalysisPipeline", "testo ${m.displayName}: ${clean.length} caratteri, scontrino=${labels.any { it.label == Vocabulary.RECEIPT_OCR }}")
+        dao.saveOcr(m.id, labels, extra, OCR_VERSION)
     }
 
     private fun buildSearchText(m: MediaEntity, labels: List<RecognizedLabel>): String {
@@ -133,11 +171,19 @@ class AnalysisPipeline(private val container: AppContainer) : AutoCloseable {
     override fun close() {
         runCatching { scenes.close() }
         if (facesLazy.isInitialized()) runCatching { faces.close() }
+        if (textLazy.isInitialized()) runCatching { text.close() }
     }
 
     companion object {
         const val VERSION = 1
         /** Aumentare quando cambia il modello dei volti: i file verranno rianalizzati solo per i volti. */
         const val FACES_VERSION = 1
+        /** Aumentare quando cambia la lettura del testo: le foto con testo verranno rilette. */
+        const val OCR_VERSION = 1
+        private const val MAX_OCR_CHARS = 3000
+
+        /** Parametri della coda di analisi in base alle impostazioni. */
+        fun ocrVersion(s: AppSettings.Values) = if (s.recognizeText) OCR_VERSION else 0
+        val textLabels: List<String> get() = Vocabulary.textLikeLabels.toList()
     }
 }

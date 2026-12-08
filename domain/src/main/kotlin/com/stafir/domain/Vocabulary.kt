@@ -17,6 +17,20 @@ data class Concept(
 
 object Vocabulary {
 
+    /** Etichetta aggiunta da Stafir quando nella foto c'è del testo leggibile (OCR). */
+    const val TEXT_OCR = "text_ocr"
+    /** Etichetta aggiunta quando il testo letto è quello di uno scontrino o di una ricevuta. */
+    const val RECEIPT_OCR = "receipt_ocr"
+    /** Etichetta "virtuale": la cerca il database tra le foto con un volto grande in primo piano. */
+    const val SELFIE_FACE = "selfie_face"
+
+    /** Etichette che fanno pensare a del testo nella foto: solo queste foto passano dalla lettura del testo. */
+    val textLikeLabels: Set<String> = setOf(
+        "paper", "document", "receipt", "text", "menu", "poster", "newspaper", "book", "handwriting", "font",
+        "letter", "ticket", "page", "label", "business card", "brochure", "comics", "notebook", "screenshot",
+        "monitor", "screen", "whiteboard", "sign", "signage", "calendar", "envelope", "brand", "logo",
+    )
+
     private fun c(id: String, name: String, emoji: String, syn: String, labels: String) = Concept(
         id = id,
         italianName = name,
@@ -56,8 +70,8 @@ object Vocabulary {
             "cat,kitten"),
         c("people", "Persone", "🧑", "persona,persone,gente,ritratto,ritratti,gruppo,amici,famiglia,bambino,bambini,bimbo,bimbi,neonato",
             "person,people,smile,selfie,baby,child,crowd,team,beard,moustache,hand,ear,eyelash,sitting,standing,fun,portrait,face"),
-        c("selfie", "Selfie", "🤳", "selfie,autoscatto",
-            "selfie"),
+        c("selfie", "Selfie", "🤳", "selfie,autoscatto,autoscatti",
+            "selfie,$SELFIE_FACE"),
         c("events", "Eventi e feste", "🎉", "festa,feste,evento,eventi,compleanno,matrimonio,matrimoni,concerto,concerti,natale,capodanno,laurea,cerimonia,party,discoteca",
             "party,event,wedding,concert,birthday,christmas,fireworks,balloon,graduation,prom,dance,carnival,musical instrument,musician,stage,bonfire,circus,cake"),
         c("sport", "Sport", "⚽", "sport,calcio,partita,stadio,palestra,bici,bicicletta,corsa,nuoto,piscina,tennis",
@@ -66,8 +80,10 @@ object Vocabulary {
             "car,vehicle,motorcycle,train,airplane,aircraft,boat,ship,bus,truck,bicycle,tractor,sailboat,yacht,jet ski,airport,wheel,helicopter,shipwreck"),
         c("flowers", "Fiori e piante", "🌸", "fiore,fiori,pianta,piante,giardino,giardini,rosa,rose",
             "flower,plant,garden,petal,rose,houseplant,flowerpot"),
-        c("documents", "Documenti", "📄", "documento,documenti,carta,fogli,foglio,lettera,contratto,ricevuta,ricevute,scontrino,scontrini,fattura,fatture,biglietto,biglietti,etichetta,etichette,menu,testo,pagina,libro,libri",
-            "paper,document,receipt,text,menu,poster,newspaper,book,handwriting,font,letter,ticket,page,label,business card,brochure,comics,notebook"),
+        c("documents", "Documenti", "📄", "documento,documenti,carta,fogli,foglio,lettera,contratto,biglietto,biglietti,etichetta,etichette,menu,testo,testi,scritta,scritte,pagina,libro,libri",
+            "paper,document,receipt,text,menu,poster,newspaper,book,handwriting,font,letter,ticket,page,label,business card,brochure,comics,notebook,$TEXT_OCR,$RECEIPT_OCR"),
+        c("receipts", "Scontrini e ricevute", "🧾", "scontrino,scontrini,ricevuta,ricevute,fattura,fatture,ricevuta fiscale,conto del ristorante",
+            "receipt,$RECEIPT_OCR"),
         c("screens", "Schermi e screenshot", "📱", "screenshot,schermata,schermate,schermo,monitor,computer,telefono",
             "screenshot,monitor,computer,screen,display device,mobile phone,laptop,television,electronic device"),
         c("night", "Notte", "🌙", "notte,notturna,notturne,sera,stelle,luna,luci",
@@ -79,7 +95,7 @@ object Vocabulary {
         concepts.sortedBy { it.synonyms.size }.reversed().forEach { concept ->
             concept.synonyms.forEach { put(it, concept) }
         }
-        concepts.filter { it.id in setOf("dog", "cat", "selfie", "snow", "drink") }.forEach { concept ->
+        concepts.filter { it.id in setOf("dog", "cat", "selfie", "snow", "drink", "receipts") }.forEach { concept ->
             concept.synonyms.forEach { put(it, concept) }
         }
     }
@@ -91,6 +107,7 @@ object Vocabulary {
         "dog" to setOf("animals"),
         "cat" to setOf("animals"),
         "selfie" to setOf("people"),
+        "receipts" to setOf("documents"),
     )
 
     /** Aggiunge le categorie implicite (usato per le etichette fatte a mano del banco qualità). */
@@ -167,6 +184,7 @@ object Vocabulary {
         "airport" to "aeroporto", "wheel" to "ruota", "helicopter" to "elicottero", "tractor" to "trattore",
         "shipwreck" to "relitto", "hair" to "capelli", "ear" to "orecchio", "nail" to "unghia",
         "standing" to "in piedi", "pattern" to "motivo", "flesh" to "pelle", "denim" to "jeans", "superhero" to "supereroe",
+        TEXT_OCR to "testo letto", RECEIPT_OCR to "scontrino (dal testo)",
     )
 
     fun italianLabel(label: String): String = translations[label.lowercase()] ?: label.lowercase()

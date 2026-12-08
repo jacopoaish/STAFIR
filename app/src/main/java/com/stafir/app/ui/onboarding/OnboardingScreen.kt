@@ -168,9 +168,7 @@ private fun ChooseStep(onNext: () -> Unit) {
         ToggleRow(Icons.Filled.Videocam, "Video", "Analizza 3 fotogrammi chiave per ogni video", s.recognizeVideos) { settings.setRecognizeVideos(it) }
         ToggleRow(Icons.Filled.Face, "Volti e persone", "Raggruppa le foto della stessa persona. Le impronte dei volti restano solo sul telefono", s.recognizeFaces) { settings.setRecognizeFaces(it) }
         ToggleRow(Icons.Filled.BatteryChargingFull, "Solo in carica", "Il riconoscimento dell'intero archivio avviene mentre il telefono è in carica", s.onlyWhileCharging) { settings.setOnlyWhileCharging(it) }
-        Spacer(Modifier.height(8.dp))
-        Text("In arrivo nelle prossime fasi", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.outline)
-        ToggleRow(Icons.Filled.Description, "Testo, scontrini e documenti (OCR)", "Fase 3", false, enabled = false) {}
+        ToggleRow(Icons.Filled.Description, "Testo, scontrini e documenti", "Legge le scritte nelle foto di documenti e negli screenshot, senza internet", s.recognizeText) { settings.setRecognizeText(it) }
         Spacer(Modifier.height(24.dp))
         Button(onClick = onNext, modifier = Modifier.fillMaxWidth().height(56.dp)) { Text("Avanti") }
     }

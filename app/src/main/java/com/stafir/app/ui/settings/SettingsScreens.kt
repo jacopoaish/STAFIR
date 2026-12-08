@@ -18,6 +18,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.BatteryChargingFull
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Face
@@ -165,6 +166,10 @@ fun SettingsScreen(
             settings.setRecognizeFaces(it)
             app.container.scheduler.scheduleAnalysis(now = false)
         }
+        ToggleRow(Icons.Filled.Description, "Testo, scontrini e documenti", "Legge le scritte nelle foto di documenti e negli screenshot, senza internet", s.recognizeText) {
+            settings.setRecognizeText(it)
+            app.container.scheduler.scheduleAnalysis(now = false)
+        }
         ToggleRow(Icons.Filled.BatteryChargingFull, "Solo in carica", "Consigliato: l'analisi automatica parte quando il telefono è in carica", s.onlyWhileCharging) {
             settings.setOnlyWhileCharging(it)
             app.container.scheduler.scheduleAnalysis(now = false)
@@ -250,10 +255,12 @@ fun SettingsScreen(
                 "Google ML Kit Face Detection + FaceNet 128-d (Apache 2.0, incluso)",
                 if (FaceRecognizer.modelPresent(app)) "CPU · TFLite/XNNPACK, 4 thread" else "Modello non presente in questa build",
             )
+            ModelRow("Testo e scontrini", "Google ML Kit Text Recognition, alfabeto latino (incluso)", "CPU · solo foto con testo e screenshot")
+            ModelRow("Selfie", "Etichetta «selfie» + un volto grande e vicino (dai volti già trovati)", "Nessun calcolo in più")
             ModelRow("Luoghi", "GeoNames città >15.000 abitanti (incluso)", if (app.container.geocoder.isAvailable) "Pronto" else "Dati non presenti in questa build")
             ModelRow("Comprensione frasi", "Analizzatore italiano a regole, riconosce anche i nomi delle persone", "< 1 ms per frase")
             Text(
-                "In arrivo: CLIP multilingue su NPU Hexagon per la ricerca per immagini, piccolo modello linguistico locale e OCR. " +
+                "In arrivo: CLIP multilingue su NPU Hexagon per la ricerca per immagini, e piccolo modello linguistico locale. " +
                     "Il «banco di prova» per confrontarli arriverà con le funzioni avanzate.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

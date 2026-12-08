@@ -238,6 +238,7 @@ class ItalianQueryParser(
             "migliori", "migliore", "belle", "bella", "belli", "bello", "piu", "meno", "solo", "soltanto",
             "questo", "questa", "questi", "queste", "quel", "quella", "quelle", "quelli", "quest", "me", "mi", "noi",
             "periodo", "durante", "dentro", "fuori", "presso", "vicino", "sotto", "sopra", "senza",
+            "dietro", "sfondo", "davanti", "spalle", "insieme", "assieme",
         )
     }
 }

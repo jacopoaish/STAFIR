@@ -31,6 +31,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.ImageSearch
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Share
@@ -111,6 +112,7 @@ fun ViewerScreen(vm: GalleryViewModel, startIndex: Int, onBack: () -> Unit, onPe
     }
     var chrome by remember { mutableStateOf(true) }
     var info by remember { mutableStateOf<MediaEntity?>(null) }
+    var lensAsk by remember { mutableStateOf<MediaEntity?>(null) }
     val ctx = LocalContext.current
     val requestLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { r ->
         if (r.resultCode == Activity.RESULT_OK) vm.refresh()
@@ -168,6 +170,11 @@ fun ViewerScreen(vm: GalleryViewModel, startIndex: Int, onBack: () -> Unit, onPe
                 }) {
                     Icon(if (m.isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder, "Preferito", tint = Color.White)
                 }
+                if (!m.isVideo) {
+                    IconButton(onClick = {
+                        if (vm.settings.lensConfirmed) openInLens(ctx, m) else lensAsk = m
+                    }) { Icon(Icons.Filled.ImageSearch, "Cerca con Google Lens", tint = Color.White) }
+                }
                 IconButton(onClick = { info = m }) { Icon(Icons.Filled.Info, "Informazioni", tint = Color.White) }
                 IconButton(onClick = {
                     val pi = MediaStore.createTrashRequest(ctx.contentResolver, listOf(m.contentUri()), true)
@@ -177,7 +184,53 @@ fun ViewerScreen(vm: GalleryViewModel, startIndex: Int, onBack: () -> Unit, onPe
         }
     }
     info?.let { InfoSheet(vm, it, onDismiss = { info = null }, onPerson = { id -> info = null; onPerson(id) }) }
+    lensAsk?.let { m ->
+        AlertDialog(
+            onDismissRequest = { lensAsk = null },
+            icon = { Icon(Icons.Filled.ImageSearch, null) },
+            title = { Text("Cerca con Google Lens") },
+            text = {
+                Text(
+                    "La foto viene aperta in Google Lens per cercare cosa contiene (oggetti, luoghi, testi, prodotti). " +
+                        "Per farlo la foto viene inviata a Google: Stafir invece non usa internet e non manda nulla da solo.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { vm.settings.lensConfirmed = true; lensAsk = null; openInLens(ctx, m) }) { Text("Apri Google Lens") }
+            },
+            dismissButton = { TextButton(onClick = { lensAsk = null }) { Text("Annulla") } },
+        )
+    }
 }
+
+/**
+ * Apre la foto direttamente in Google Lens (dentro l'app Google), senza passare dal menu Condividi.
+ * Se Lens non c'è, ripiega sul menu Condividi dove si può scegliere un'altra app.
+ */
+private fun openInLens(ctx: android.content.Context, m: MediaEntity) {
+    fun send() = Intent(Intent.ACTION_SEND).apply {
+        type = m.mimeType ?: "image/*"
+        putExtra(Intent.EXTRA_STREAM, m.contentUri())
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    val attempts = listOf(
+        send().setClassName(GOOGLE_APP, "com.google.android.apps.search.lens.LensShareEntryPointActivity"),
+        send().setPackage("com.google.ar.lens"),
+        send().setPackage(GOOGLE_APP),
+    )
+    for (intent in attempts) {
+        try {
+            ctx.startActivity(intent)
+            return
+        } catch (_: android.content.ActivityNotFoundException) {
+        } catch (_: SecurityException) {
+        }
+    }
+    android.widget.Toast.makeText(ctx, "Google Lens non è installato: scegli un'app per cercare la foto", android.widget.Toast.LENGTH_LONG).show()
+    ctx.startActivity(Intent.createChooser(send(), "Cerca la foto con…"))
+}
+
+private const val GOOGLE_APP = "com.google.android.googlequicksearchbox"
 
 @Composable
 private fun FullImage(m: MediaEntity) {

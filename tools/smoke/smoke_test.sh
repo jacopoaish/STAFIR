@@ -141,6 +141,10 @@ search "cani%sa%sRoma" 07-cerca-cani-roma
 search "video" 08-cerca-video
 search "Sicilia" 09-cerca-sicilia
 search "documenti" 10-cerca-documenti
+search "scontrini" 10a-cerca-scontrini
+search "carbonara" 10b-cerca-testo-letto
+search "selfie" 10c-cerca-selfie
+search "selfie%scol%smare%sdietro" 10d-cerca-selfie-mare
 search "foto%sdi%swhatsapp" 11-cerca-whatsapp
 search "estate%s2023" 12-cerca-estate-2023
 search "Marco%sal%smare" 13-cerca-marco-mare
@@ -197,6 +201,22 @@ if tap "IMG_20240502"; then
   shot 16-visualizzatore 3
   if tap "Informazioni"; then shot 17-informazioni 3; fi
 fi
+
+# 5b) Google Lens dal visualizzatore (sull'emulatore Lens non c'è: si verifica pulsante e avviso)
+restart
+search "scontrini" 17a-scontrini
+if tap "IMG_20240412"; then
+  sleep 2
+  if tap "Cerca con Google Lens"; then
+    shot 17b-lens-avviso 1
+    if [ -n "$(find_node "Apri Google Lens")" ]; then log "✅ Pulsante Google Lens e avviso presenti"; else log "❌ Avviso Google Lens non trovato"; fi
+    tap "Annulla"
+  else
+    log "❌ Pulsante «Cerca con Google Lens» non trovato"
+  fi
+fi
+log "Testo letto nello scontrino:"
+adb logcat -d </dev/null | grep -E "AnalysisPipeline" | sed 's/^.*AnalysisPipeline/AnalysisPipeline/' | head -10 | while IFS= read -r l; do log "    $l"; done
 
 # 6) Selezione multipla (tieni premuto)
 restart

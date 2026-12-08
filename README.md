@@ -45,7 +45,7 @@ Galleria intelligente per Android: gestisce, riconosce, classifica e cerca **tut
 ```
 domain/  Kotlin puro, testabile senza telefono: parser italiano, vocabolario concetti, provenienza
 core/    Database (Room + FTS), sincronizzazione con MediaStore, ricerca SQL, geocoder offline
-ai/      Riconoscitori: ML Kit scene, volti (ML Kit + FaceNet); in futuro OCR, CLIP…
+ai/      Riconoscitori: ML Kit scene, volti (ML Kit + FaceNet), testo (ML Kit OCR); in futuro CLIP…
 app/     Interfaccia (Jetpack Compose, Material 3), worker in background, impostazioni
 ```
 
@@ -61,7 +61,8 @@ app/     Interfaccia (Jetpack Compose, Material 3), worker in background, impost
 | Comprensione frasi | Analizzatore italiano a regole (< 1 ms) | Piccolo LLM locale (es. Gemma 1–2B quantizzato) per frasi complesse e comandi |
 | Luoghi | GeoNames città > 15.000 ab. (CC BY 4.0), incluso | — |
 | Volti | Fase 2: ML Kit Face Detection + FaceNet 128-d (TFLite, scaricato in compilazione e incluso nell'APK) | Modello più leggero su NPU |
-| Testo/scontrini | — | Fase 3: OCR on-device |
+| Testo/scontrini | ML Kit Text Recognition (latino, incluso) | Solo foto con testo e screenshot; scontrini riconosciuti da parole e prezzi |
+| Google Lens | App Google (esterna) | Pulsante nel visualizzatore: la foto viene inviata a Google solo su richiesta |
 
 ## Sviluppo
 

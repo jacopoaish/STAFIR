@@ -59,6 +59,8 @@ data class MediaEntity(
     val analyzedAt: Long = 0,
     /** Versione del riconoscimento volti già applicata a questo file (0 = da fare). */
     @ColumnInfo(defaultValue = "0") val facesVersion: Int = 0,
+    /** Versione della lettura del testo (scontrini, documenti) già applicata (0 = da fare). */
+    @ColumnInfo(defaultValue = "0") val ocrVersion: Int = 0,
 )
 
 /**

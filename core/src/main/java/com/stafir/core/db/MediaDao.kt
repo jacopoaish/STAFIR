@@ -66,18 +66,31 @@ interface MediaDao {
 
     // ---------- Analisi ----------
 
-    /** Da analizzare: file nuovi, oppure già analizzati ma senza il riconoscimento volti aggiornato. */
+    /**
+     * Da analizzare: file nuovi, oppure già analizzati ma senza il riconoscimento volti aggiornato,
+     * oppure foto con del testo (documenti, screenshot…) ancora da leggere.
+     */
     @Query(
-        """SELECT * FROM media WHERE (analysisState = 0 OR (:facesVersion > 0 AND analysisState = 1 AND facesVersion < :facesVersion))
+        """SELECT * FROM media WHERE (analysisState = 0 OR (:facesVersion > 0 AND analysisState = 1 AND facesVersion < :facesVersion)
+           OR (:ocrVersion > 0 AND analysisState = 1 AND isVideo = 0 AND ocrVersion < :ocrVersion
+               AND (source = 'SCREENSHOT' OR id IN (SELECT mediaId FROM media_label WHERE label IN (:textLabels)))))
            AND (:includeVideos OR isVideo = 0) ORDER BY dateTaken DESC LIMIT :limit""",
     )
-    suspend fun pendingBatch(limit: Int, includeVideos: Boolean, facesVersion: Int = 0): List<MediaEntity>
+    suspend fun pendingBatch(
+        limit: Int, includeVideos: Boolean, facesVersion: Int = 0,
+        ocrVersion: Int = 0, textLabels: List<String> = emptyList(),
+    ): List<MediaEntity>
 
     @Query(
-        """SELECT COUNT(*) FROM media WHERE (analysisState = 0 OR (:facesVersion > 0 AND analysisState = 1 AND facesVersion < :facesVersion))
+        """SELECT COUNT(*) FROM media WHERE (analysisState = 0 OR (:facesVersion > 0 AND analysisState = 1 AND facesVersion < :facesVersion)
+           OR (:ocrVersion > 0 AND analysisState = 1 AND isVideo = 0 AND ocrVersion < :ocrVersion
+               AND (source = 'SCREENSHOT' OR id IN (SELECT mediaId FROM media_label WHERE label IN (:textLabels)))))
            AND (:includeVideos OR isVideo = 0)""",
     )
-    suspend fun pendingCount(includeVideos: Boolean, facesVersion: Int = 0): Int
+    suspend fun pendingCount(
+        includeVideos: Boolean, facesVersion: Int = 0,
+        ocrVersion: Int = 0, textLabels: List<String> = emptyList(),
+    ): Int
 
     @Query(
         """UPDATE media SET analysisState = :state, analysisVersion = :version, analysisError = :error,
@@ -118,6 +131,30 @@ interface MediaDao {
 
     @Query("SELECT COUNT(*) FROM media WHERE analysisState = 1 AND facesVersion < :facesVersion AND (:includeVideos OR isVideo = 0)")
     suspend fun facesPendingCount(facesVersion: Int, includeVideos: Boolean): Int
+
+    @Query(
+        """SELECT COUNT(*) FROM media WHERE analysisState = 1 AND isVideo = 0 AND ocrVersion < :ocrVersion
+           AND (source = 'SCREENSHOT' OR id IN (SELECT mediaId FROM media_label WHERE label IN (:textLabels)))""",
+    )
+    suspend fun ocrPendingCount(ocrVersion: Int, textLabels: List<String>): Int
+
+    @Query("UPDATE media SET ocrVersion = :version WHERE id = :mediaId")
+    suspend fun setOcrVersion(mediaId: Long, version: Int)
+
+    @Query("SELECT content FROM media_fts WHERE rowid = :id")
+    suspend fun ftsContent(id: Long): String?
+
+    /** Aggiunge il testo letto nella foto e le etichette "testo"/"scontrino". */
+    @Transaction
+    suspend fun saveOcr(mediaId: Long, labels: List<MediaLabelEntity>, text: String, version: Int) {
+        if (labels.isNotEmpty()) insertLabels(labels)
+        if (text.isNotBlank()) {
+            val old = ftsContent(mediaId).orEmpty()
+            deleteFtsFor(listOf(mediaId))
+            insertFts(MediaFtsEntity(mediaId, (old + " " + text).trim()))
+        }
+        setOcrVersion(mediaId, version)
+    }
 
     @Query("UPDATE media SET analysisState = -1, analysisError = :error, analyzedAt = :at WHERE id = :id")
     suspend fun markFailed(id: Long, error: String, at: Long = System.currentTimeMillis())

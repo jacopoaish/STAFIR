@@ -51,7 +51,7 @@ class AnalysisWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
         val s = settings.current
         val pipeline = AnalysisPipeline(container)
         val fv = if (pipeline.facesEnabled(s)) AnalysisPipeline.FACES_VERSION else 0
-        val total = dao.pendingCount(s.recognizeVideos, fv)
+        val total = dao.pendingCount(s.recognizeVideos, fv, AnalysisPipeline.ocrVersion(s), AnalysisPipeline.textLabels)
         if (total == 0) {
             pipeline.close()
             settings.analysisRunning = false
@@ -89,7 +89,7 @@ class AnalysisWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
 
                 val current = settings.current
                 val cfv = if (pipeline.facesEnabled(current)) AnalysisPipeline.FACES_VERSION else 0
-                val batch = dao.pendingBatch(BATCH, current.recognizeVideos, cfv)
+                val batch = dao.pendingBatch(BATCH, current.recognizeVideos, cfv, AnalysisPipeline.ocrVersion(current), AnalysisPipeline.textLabels)
                 if (batch.isEmpty()) {
                     // fine: unisce i gruppi della stessa persona rimasti separati
                     if (cfv > 0) container.faceIndex.mergePass()

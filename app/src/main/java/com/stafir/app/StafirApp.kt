@@ -66,7 +66,7 @@ class StafirApp : Application(), SingletonImageLoader.Factory {
                 container.mediaSync.sync()
                 _syncTick.value = System.currentTimeMillis()
                 val s = container.settings.current
-                if (s.onboardingDone && container.database.mediaDao().pendingCount(s.recognizeVideos, if (s.recognizeFaces) AnalysisPipeline.FACES_VERSION else 0) > 0) {
+                if (s.onboardingDone && container.database.mediaDao().pendingCount(s.recognizeVideos, if (s.recognizeFaces) AnalysisPipeline.FACES_VERSION else 0, AnalysisPipeline.ocrVersion(s), AnalysisPipeline.textLabels) > 0) {
                     // KEEP: non disturba un'analisi già in corso o in attesa della carica.
                     container.scheduler.scheduleAnalysis(now = false)
                 }

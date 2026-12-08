@@ -2,6 +2,15 @@
 1. Dal telefono scarica il file **Stafir-fase2-buildN.apk** qui sotto (sezione *Assets*).
 2. Aprilo e tocca **Installa**: si installa sopra la Fase 1 senza perdere nulla (le foto già analizzate vengono solo ripassate per cercare i volti).
 
+## Novità: ricerca dettagliata e Google Lens
+A. **Impostazioni → Riconoscimento**: nuovo interruttore **«Testo, scontrini e documenti»** (acceso). Metti il telefono **in carica**: le foto già analizzate che sembrano contenere testo (documenti, cartelli, screenshot) vengono **lette** una volta sola.
+B. Cerca **«scontrini»**: compaiono gli scontrini, le ricevute e le fatture (riconosciuti dal testo: TOTALE, IVA, prezzi…). Sotto la barra: **«Ho capito: 🧾 Scontrini e ricevute»**.
+C. Cerca **una parola scritta** in uno scontrino o documento (es. il nome del negozio o «carbonara»): la foto viene trovata anche se la parola compare solo nell'immagine.
+D. Cerca **«selfie»**: foto con l'etichetta selfie **oppure** con un volto grande e vicino (non le foto di gruppo, non gli screenshot).
+E. Frasi combinate: **«selfie col mare dietro»**, **«selfie con le montagne dietro»**, **«foto di montagne»**, **«scontrini a Roma nel 2024»**.
+F. Luoghi: **«foto in Colombia»**, **«foto in Canada»**, **«selfie in Canada»** (funziona per le foto con il GPS; il nome del paese è in italiano).
+G. **Google Lens**: apri una foto → tocca l'icona **🔍 «Cerca con Google Lens»** nella barra in basso. La prima volta un avviso spiega che la foto viene inviata a Google; tocca **«Apri Google Lens»** e la ricerca parte subito su quella foto, senza passare dal menu Condividi. (Stafir continua a non usare internet.)
+
 ## Fase 2 – Volti e persone: cosa verificare a vista
 1. **Impostazioni → Riconoscimento**: c'è l'interruttore **«Volti e persone»** (acceso). Metti il telefono **in carica**: la scheda in alto mostra **«Ricerca dei volti in corso»** con l'avanzamento.
 2. In alto, accanto all'ingranaggio, tocca l'icona **👥 Persone**: compaiono i **cerchi con i volti**, dalla persona più presente. Sotto ogni cerchio: il nome (o **«Aggiungi un nome»**) e quante foto.

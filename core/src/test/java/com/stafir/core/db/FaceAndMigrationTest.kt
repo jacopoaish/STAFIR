@@ -81,6 +81,47 @@ class FaceAndMigrationTest {
         db.close()
     }
 
+    /** Selfie: etichetta "selfie" oppure un volto grande e vicino; combinabile con altri concetti (selfie al mare). */
+    @Test fun selfiesFromFacesAndCombinedConcepts() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(ctx, StafirDatabase::class.java).allowMainThreadQueries().build()
+        val md = db.mediaDao(); val fd = db.faceDao()
+        md.insertAll(listOf(media(1), media(2), media(3), media(4), media(5).copy(source = "SCREENSHOT")))
+        fun face(m: Long, size: Float) = FaceEntity(mediaId = m, frameMs = -1, boxLeft = .3f, boxTop = .2f, boxRight = .3f + size, boxBottom = .2f + size,
+            embedding = FaceMath.toBytes(vec(1)), quality = 1f, personId = null, confirmed = false, rejectedPersonId = null)
+        fd.insertFace(face(1, .4f))                          // volto grande: selfie
+        repeat(6) { fd.insertFace(face(2, .4f)) }            // foto di gruppo: no
+        fd.insertFace(face(3, .1f))                          // volto piccolo e lontano: no
+        md.insertLabels(listOf(MediaLabelEntity(4, "selfie", .8f, "t")))  // riconosciuto dalla scena
+        fd.insertFace(face(5, .5f))                          // screenshot: no
+        md.insertLabels(listOf(MediaLabelEntity(1, "beach", .9f, "t"), MediaLabelEntity(3, "beach", .9f, "t")))
+        val parser = ItalianQueryParser(PlaceDirectory.EMPTY, ZoneId.of("Europe/Rome"))
+        assertEquals(setOf(1L, 4L), md.idsRaw(SearchSqlBuilder.ids(parser.parse("selfie"), .6f)).map { it.id }.toSet())
+        assertEquals(listOf(1L), md.idsRaw(SearchSqlBuilder.ids(parser.parse("selfie col mare dietro"), .6f)).map { it.id })
+        db.close()
+    }
+
+    /** Lettura del testo: solo foto con testo (documenti, screenshot), poi ricercabili come scontrini e per parola. */
+    @Test fun ocrBackfillAndReceiptSearch() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(ctx, StafirDatabase::class.java).allowMainThreadQueries().build()
+        val md = db.mediaDao()
+        md.insertAll(listOf(media(1), media(2), media(3).copy(source = "SCREENSHOT"), media(4).copy(isVideo = true)))
+        md.insertLabels(listOf(MediaLabelEntity(1, "paper", .7f, "t"), MediaLabelEntity(2, "sky", .9f, "t"), MediaLabelEntity(4, "paper", .7f, "t")))
+        md.insertFts(MediaFtsEntity(1, "carta foto"))
+        val text = com.stafir.domain.Vocabulary.textLikeLabels.toList()
+        assertEquals(0, md.pendingCount(includeVideos = true))
+        assertEquals(2, md.pendingCount(includeVideos = true, ocrVersion = 1, textLabels = text))
+        assertEquals(2, md.ocrPendingCount(1, text))
+        assertEquals(setOf(1L, 3L), md.pendingBatch(10, true, 0, 1, text).map { it.id }.toSet())
+        md.saveOcr(1, listOf(MediaLabelEntity(1, com.stafir.domain.Vocabulary.RECEIPT_OCR, .9f, "ocr")), "ESSELUNGA TOTALE 12,50", 1)
+        md.setOcrVersion(3, 1)
+        assertEquals(0, md.pendingCount(includeVideos = true, ocrVersion = 1, textLabels = text))
+        val parser = ItalianQueryParser(PlaceDirectory.EMPTY, ZoneId.of("Europe/Rome"))
+        assertEquals(listOf(1L), md.idsRaw(SearchSqlBuilder.ids(parser.parse("scontrini"), .6f)).map { it.id })
+        assertEquals(listOf(1L), md.idsRaw(SearchSqlBuilder.ids(parser.parse("esselunga"), .6f)).map { it.id })
+        assertEquals("carta foto ESSELUNGA TOTALE 12,50", md.ftsContent(1)) // il testo letto si aggiunge, non sostituisce
+        db.close()
+    }
+
     /** Intestazioni per mese della griglia e "seleziona tutto / il mese". */
     @Test fun monthsAndIdsForGrid() = runBlocking {
         val db = Room.inMemoryDatabaseBuilder(ctx, StafirDatabase::class.java).allowMainThreadQueries().build()
@@ -121,10 +162,11 @@ class FaceAndMigrationTest {
             fun strings(sql: String) = w.query(sql).use { c -> buildList { while (c.moveToNext()) add(c.getString(0)) } }
             val create = strings("SELECT sql FROM sqlite_master WHERE type='table' AND name='media'").single()
                 .replace(Regex(",\\s*`facesVersion`[^,)]*"), "")
+                .replace(Regex(",\\s*`ocrVersion`[^,)]*"), "")
             val indices = strings("SELECT sql FROM sqlite_master WHERE type='index' AND tbl_name='media' AND sql IS NOT NULL")
             val cols = w.query("PRAGMA table_info(media)").use { c -> buildList { while (c.moveToNext()) add(c.getString(1)) } }
-                .filter { it != "facesVersion" }.joinToString(", ") { "`$it`" }
-            assertTrue("facesVersion" !in create)
+                .filter { it != "facesVersion" && it != "ocrVersion" }.joinToString(", ") { "`$it`" }
+            assertTrue("facesVersion" !in create && "ocrVersion" !in create)
             w.execSQL("ALTER TABLE media RENAME TO media_old")
             w.execSQL(create)
             w.execSQL("INSERT INTO media ($cols) SELECT $cols FROM media_old")
@@ -134,10 +176,11 @@ class FaceAndMigrationTest {
             close()
         }
         // 2) riapre con la migrazione: Room verifica che la struttura risultante sia identica a quella attesa
-        val db = Room.databaseBuilder(ctx, StafirDatabase::class.java, name).addMigrations(MIGRATION_2_3).allowMainThreadQueries().build()
+        val db = Room.databaseBuilder(ctx, StafirDatabase::class.java, name).addMigrations(MIGRATION_2_3, MIGRATION_3_4).allowMainThreadQueries().build()
         runBlocking {
             assertEquals(2, db.mediaDao().count())
             assertEquals(0, db.mediaDao().byId(1)!!.facesVersion)
+            assertEquals(0, db.mediaDao().byId(1)!!.ocrVersion)
             assertTrue(db.faceDao().allPersons().isEmpty())
         }
         db.close()
