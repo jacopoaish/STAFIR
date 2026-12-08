@@ -236,7 +236,10 @@ restart
 if tap "Impostazioni"; then
   shot 19-impostazioni 2
   if tap "Archivio e avanzamento"; then shot 20-archivio 2; adb shell input keyevent 4 </dev/null; sleep 1; fi
-  adb shell input swipe 540 1800 540 500 300 </dev/null; sleep 1
+  for _ in 1 2 3 4; do # la pagina è lunga: scorre finché compare «Avanzate»
+    [ -n "$(find_node "Avanzate")" ] && break
+    adb shell input swipe 540 1800 540 500 300 </dev/null; sleep 1
+  done
   if tap "Avanzate"; then
     adb shell input swipe 540 1800 540 600 300 </dev/null; sleep 1
     shot 21-avanzate 1
