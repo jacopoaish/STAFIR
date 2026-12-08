@@ -54,7 +54,7 @@ class AppSettings(context: Context) {
     fun setRecognizeText(v: Boolean) = update { putBoolean("recognizeText", v) }
     fun setOnlyWhileCharging(v: Boolean) = update { putBoolean("onlyWhileCharging", v) }
     fun setMinConfidence(v: Float) = update { putFloat("minConfidence", v) }
-    fun setGridColumns(v: Int) = update { putInt("gridColumns", v.coerceIn(2, 7)) }
+    fun setGridColumns(v: Int) = update { putInt("gridColumns", v.coerceIn(MIN_COLUMNS, MAX_COLUMNS)) }
     fun setThemeMode(v: Int) = update { putInt("themeMode", v) }
     fun setAutostartConfirmed(v: Boolean) = update { putBoolean("autostartConfirmed", v) }
 
@@ -74,4 +74,10 @@ class AppSettings(context: Context) {
     var analysisRate: Float
         get() = prefs.getFloat("analysisRate", 0f)
         set(v) { prefs.edit().putFloat("analysisRate", v).apply() }
+
+    companion object {
+        /** Pizzicando: da 1 foto per riga (grandissime) a 8 per riga (piccolissime). */
+        const val MIN_COLUMNS = 1
+        const val MAX_COLUMNS = 8
+    }
 }

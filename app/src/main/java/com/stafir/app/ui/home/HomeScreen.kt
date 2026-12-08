@@ -543,10 +543,10 @@ private fun MediaGrid(
                             if (event.changes.count { it.pressed } >= 2) {
                                 zoomAccum *= event.calculateZoom()
                                 event.changes.forEach { it.consume() }
-                                if (zoomAccum > 1.3f && currentColumns > 2) {
+                                if (zoomAccum > 1.3f && currentColumns > com.stafir.app.AppSettings.MIN_COLUMNS) {
                                     onColumnsChange(currentColumns - 1); zoomAccum = 1f
                                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                } else if (zoomAccum < 0.75f && currentColumns < 7) {
+                                } else if (zoomAccum < 0.75f && currentColumns < com.stafir.app.AppSettings.MAX_COLUMNS) {
                                     onColumnsChange(currentColumns + 1); zoomAccum = 1f
                                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 }

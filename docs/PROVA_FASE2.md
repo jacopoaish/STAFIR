@@ -11,6 +11,8 @@ E. Frasi combinate: **«selfie col mare dietro»**, **«selfie con le montagne d
 F. Luoghi: **«foto in Colombia»**, **«foto in Canada»**, **«selfie in Canada»** (funziona per le foto con il GPS; il nome del paese è in italiano).
 G. **Google Lens**: apri una foto → tocca l'icona **🔍 «Cerca con Google Lens»** nella barra in basso. La prima volta un avviso spiega che la foto viene inviata a Google; tocca **«Apri Google Lens»** e la ricerca parte subito su quella foto, senza passare dal menu Condividi. (Stafir continua a non usare internet.)
 
+H. **Pizzico sulla griglia**: un livello in più in entrambe le direzioni. Allargando si arriva a **1 foto per riga** (grandissima), stringendo a **8 per riga** (piccolissime, per scorrere tanti file).
+
 ## Fase 2 – Volti e persone: cosa verificare a vista
 1. **Impostazioni → Riconoscimento**: c'è l'interruttore **«Volti e persone»** (acceso). Metti il telefono **in carica**: la scheda in alto mostra **«Ricerca dei volti in corso»** con l'avanzamento.
 2. In alto, accanto all'ingranaggio, tocca l'icona **👥 Persone**: compaiono i **cerchi con i volti**, dalla persona più presente. Sotto ogni cerchio: il nome (o **«Aggiungi un nome»**) e quante foto.
