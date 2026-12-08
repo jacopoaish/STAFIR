@@ -319,8 +319,8 @@ if tap "VID_20230815"; then
   if tap "Modifica"; then
     wait_for "Taglia il video" 20
     shot 27a-video-editor 2
-    tap "Riproduci"; sleep 2; tap "Pausa"
-    tap "Fine qui"
+    tap "Riproduci"; sleep 1
+    tap "Fine qui" # «Fine qui» funziona anche mentre il video va
     shot 27b-video-fine-qui 1
     if tap "fotogramma come foto"; then sleep 4; fi
     if tap "Salva"; then
@@ -335,6 +335,8 @@ if tap "VID_20230815"; then
       [[ "${AFTER%% foto*}" != "${BEFORE%% foto*}" ]] && log "✅ Fotogramma salvato come foto" || log "⚠️ Fotogramma non salvato"
       DUR=$(adb shell content query --uri content://media/external/video/media --projection _display_name:duration </dev/null | grep tagliato)
       log "Video tagliato: $DUR"
+      MS=$(echo "$DUR" | sed -n 's/.*duration=\([0-9]*\).*/\1/p' | head -1)
+      [ -n "$MS" ] && [ "$MS" -lt 3800 ] && log "✅ Il video tagliato è più corto (${MS} ms invece di 4000)" || { log "❌ Il video tagliato non è più corto"; FAIL=1; }
     fi
   fi
 fi
