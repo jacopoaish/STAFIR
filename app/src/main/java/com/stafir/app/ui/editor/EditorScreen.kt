@@ -531,6 +531,7 @@ private fun AiTools(state: EditState, status: String?, onAuto: () -> Unit, onEff
         }
         if (state.ai == AiEffect.BLUR_BACKGROUND) {
             ValueSlider("Sfocatura", state.aiStrength, 0.1f..1f, onLive, onEnd)
+            if (status != null) Text(status, color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.bodySmall)
         } else if (state.ai != AiEffect.NONE && status != null) {
             Text(status, color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.bodySmall)
         } else {

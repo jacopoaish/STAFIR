@@ -86,7 +86,9 @@ object EditRenderer {
      * Colori, filtri ed effetti sul soggetto. [mask] è la maschera del soggetto calcolata
      * su questa stessa inquadratura (a qualunque risoluzione), necessaria solo con un effetto AI.
      */
-    fun colors(b: Bitmap, s: EditState, mask: Mask?): Bitmap {
+    fun colors(b: Bitmap, s: EditState, subjectMask: Mask?): Bitmap {
+        // senza un soggetto riconosciuto l'effetto non si applica (non sfocare tutta la foto)
+        val mask = subjectMask?.takeIf { m -> m.values.any { it > 0.5f } }
         val adj = s.totalAdjustments
         if (adj.isIdentity && (s.ai == AiEffect.NONE || mask == null)) return b
         val w = b.width
