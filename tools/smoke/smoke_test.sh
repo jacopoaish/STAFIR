@@ -322,7 +322,7 @@ if tap "VID_20230815"; then
     tap "Riproduci"; sleep 2; tap "Pausa"
     tap "Fine qui"
     shot 27b-video-fine-qui 1
-    if tap "Salva fotogramma come foto"; then sleep 4; fi
+    if tap "fotogramma come foto"; then sleep 4; fi
     if tap "Salva"; then
       sleep 1
       tap "Salva come nuovo video"

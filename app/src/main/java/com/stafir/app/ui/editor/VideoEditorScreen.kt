@@ -207,7 +207,7 @@ fun VideoEditorScreen(vm: GalleryViewModel, mediaId: Long, onClose: () -> Unit) 
             }
             Text("Taglia il video", color = Color.White, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
             IconButton(onClick = { saveFrame() }, enabled = progress < 0) {
-                Icon(Icons.Filled.PhotoCamera, "Salva fotogramma come foto", tint = Color.White)
+                Icon(Icons.Filled.PhotoCamera, "Tieni questo fotogramma come foto", tint = Color.White)
             }
             Box {
                 Button(onClick = { saveMenu = true }, enabled = progress < 0 && end - start >= MIN_CLIP_MS) {
