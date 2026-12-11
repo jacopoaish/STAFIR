@@ -378,13 +378,14 @@ if tap "VID_20230815"; then
   fi
 fi
 # 9f) Album e comandi in italiano
-allow_system() { # conferma di sistema di Android (cestino, preferiti, modifica)
+allow_system() { # conferma di sistema di Android (cestino, preferiti, modifica); $1=optional se può non esserci
   for _ in $(seq 1 10); do
     for b in "exact:Allow" "exact:Consenti"; do
       c=$(find_node "$b"); if [ -n "$c" ]; then adb shell input tap $c </dev/null; echo "👆 $b"; return 0; fi
     done
     sleep 1
   done
+  if [ "$1" = optional ]; then log "    (nessuna conferma richiesta da Android)"; return 0; fi
   log "❌ Nessuna conferma di sistema"; FAIL=1; return 1
 }
 wa_row() { adb shell content query --uri content://media/external/images/media --projection _display_name:relative_path:is_favorite </dev/null | grep "WA0003"; }
@@ -422,7 +423,7 @@ fi
 restart
 search "aggiungi%sai%spreferiti%sle%sfoto%sdi%swhatsapp" 29f-comando-preferiti
 if tap "Esegui"; then
-  allow_system; sleep 4
+  allow_system optional; sleep 4
   log "    $(wa_row)"
   wa_row | grep -q "is_favorite=1" && log "✅ Comando «aggiungi ai preferiti» eseguito" || { log "❌ Preferiti non aggiunti"; FAIL=1; }
 fi
