@@ -361,10 +361,19 @@ if tap "VID_20230815"; then
       for _ in $(seq 1 90); do [ -z "$(find_node "Modifica il video" --any)" ] && break; sleep 1; done
       sleep 3
       shot 28b-video2-salvato 1
-      DUR=$(adb shell content query --uri content://media/external/video/media --projection _display_name:duration:width:height </dev/null | grep modificato)
+      ALL=$(adb shell content query --uri content://media/external/video/media --projection _display_name:duration:width:height:orientation </dev/null)
+      DUR=$(echo "$ALL" | grep modificato)
       log "Video modificato: $DUR"
       MS=$(echo "$DUR" | sed -n 's/.*duration=\([0-9]*\).*/\1/p' | head -1)
-      [ -n "$MS" ] && [ "$MS" -gt 1200 ] && [ "$MS" -lt 2300 ] && log "✅ Video a velocità 2× salvato (${MS} ms)" || { log "❌ Video a velocità 2× non salvato o durata sbagliata"; FAIL=1; }
+      # deve durare la metà di uno dei video di partenza
+      HALF=no
+      for D in $(echo "$ALL" | grep -v modificato | sed -n 's/.*duration=\([0-9]*\).*/\1/p'); do
+        [ -n "$MS" ] && [ $(( MS * 2 - D )) -lt 300 ] && [ $(( D - MS * 2 )) -lt 300 ] && HALF="$D"
+      done
+      [ "$HALF" != no ] && log "✅ Video a velocità 2× salvato (${MS} ms da ${HALF} ms)" || { log "❌ Video a velocità 2× non salvato o durata sbagliata"; FAIL=1; }
+      W=$(echo "$DUR" | sed -n 's/.*width=\([0-9]*\).*/\1/p'); H=$(echo "$DUR" | sed -n 's/.*height=\([0-9]*\).*/\1/p'); O=$(echo "$DUR" | sed -n 's/.*orientation=\([0-9]*\).*/\1/p')
+      if [ -n "$W" ] && { [ "$H" -gt "$W" ] || [ "$O" = 90 ] || [ "$O" = 270 ]; }; then log "✅ Video ruotato (in verticale)"
+      else log "❌ Video non ruotato ($W×$H, orientamento $O)"; FAIL=1; fi
     fi
   fi
 fi
