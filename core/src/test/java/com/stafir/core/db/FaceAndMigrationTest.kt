@@ -157,7 +157,7 @@ class FaceAndMigrationTest {
         Room.databaseBuilder(ctx, StafirDatabase::class.java, name).allowMainThreadQueries().build().apply {
             runBlocking { mediaDao().insertAll(listOf(media(1), media(2))) }
             val w: SupportSQLiteDatabase = openHelper.writableDatabase
-            w.execSQL("DROP TABLE face"); w.execSQL("DROP TABLE person")
+            w.execSQL("DROP TABLE face"); w.execSQL("DROP TABLE person"); w.execSQL("DROP TABLE album"); w.execSQL("DROP TABLE album_item")
             // toglie la colonna facesVersion ricreando la tabella (DROP COLUMN non c'è nelle versioni di SQLite più vecchie)
             fun strings(sql: String) = w.query(sql).use { c -> buildList { while (c.moveToNext()) add(c.getString(0)) } }
             val create = strings("SELECT sql FROM sqlite_master WHERE type='table' AND name='media'").single()
@@ -176,14 +176,47 @@ class FaceAndMigrationTest {
             close()
         }
         // 2) riapre con la migrazione: Room verifica che la struttura risultante sia identica a quella attesa
-        val db = Room.databaseBuilder(ctx, StafirDatabase::class.java, name).addMigrations(MIGRATION_2_3, MIGRATION_3_4).allowMainThreadQueries().build()
+        val db = Room.databaseBuilder(ctx, StafirDatabase::class.java, name).addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).allowMainThreadQueries().build()
         runBlocking {
             assertEquals(2, db.mediaDao().count())
             assertEquals(0, db.mediaDao().byId(1)!!.facesVersion)
             assertEquals(0, db.mediaDao().byId(1)!!.ocrVersion)
             assertTrue(db.faceDao().allPersons().isEmpty())
+            assertTrue(db.albumDao().names().isEmpty())
         }
         db.close()
         ctx.deleteDatabase(name)
+    }
+
+    /** Album: si creano, si riempiono (senza doppioni), si cercano, si svuotano; i file spariti escono da soli. */
+    @Test fun albums() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(ctx, StafirDatabase::class.java).allowMainThreadQueries().build()
+        val md = db.mediaDao(); val ad = db.albumDao()
+        md.insertAll((1L..5L).map { media(it) })
+        val (id, created) = ad.getOrCreate("Canada")
+        assertTrue(created)
+        assertEquals(id to false, ad.getOrCreate("canada"))
+        assertEquals(3, ad.add(id, listOf(1L, 2L, 3L)))
+        assertEquals(1, ad.add(id, listOf(2L, 3L, 4L)))
+        assertEquals(4, ad.count(id))
+        assertEquals(4, md.countRaw(SearchSqlBuilder.count(SearchQuery(albumId = id), .6f)))
+        // l'album si combina con la ricerca
+        assertEquals(1, md.countRaw(SearchSqlBuilder.count(SearchQuery(albumId = id, freeText = listOf("IMG_4")), .6f)))
+        val list = ad.albums().first()
+        assertEquals(listOf("Canada"), list.map { it.name })
+        assertEquals(4, list.single().count)
+        assertEquals(4L, list.single().coverId) // il più recente
+        ad.remove(id, listOf(4L))
+        assertEquals(3L, ad.albums().first().single().coverId)
+        // un file cancellato dal telefono sparisce dall'album
+        md.deleteCompletely(listOf(3L))
+        assertEquals(2, ad.count(id))
+        ad.removeMissing()
+        ad.rename(id, "Canada 2024")
+        assertEquals("Canada 2024", ad.album(id).first()!!.name)
+        ad.delete(id)
+        assertTrue(ad.albums().first().isEmpty())
+        assertEquals(4, md.count()) // i file restano
+        db.close()
     }
 }

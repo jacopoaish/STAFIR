@@ -49,6 +49,10 @@ object SearchSqlBuilder {
             clauses += "(" + parts.joinToString(" OR ") + ")"
         }
         if (q.favoritesOnly) clauses += "isFavorite = 1"
+        q.albumId?.let {
+            clauses += "id IN (SELECT mediaId FROM album_item WHERE albumId = ?)"
+            args.add(it)
+        }
         q.people.forEach { person ->
             clauses += "id IN (SELECT mediaId FROM face WHERE personId = ?)"
             args.add(person.id)

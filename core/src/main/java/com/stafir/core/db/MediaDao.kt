@@ -54,9 +54,13 @@ interface MediaDao {
     @Query("DELETE FROM face WHERE mediaId IN (:ids)")
     suspend fun deleteFacesFor(ids: List<Long>)
 
+    @Query("DELETE FROM album_item WHERE mediaId IN (:ids)")
+    suspend fun deleteAlbumItemsFor(ids: List<Long>)
+
     @Transaction
     suspend fun deleteCompletely(ids: List<Long>) {
         ids.chunked(500).forEach { chunk ->
+            deleteAlbumItemsFor(chunk)
             deleteLabelsFor(chunk)
             deleteFtsFor(chunk)
             deleteFacesFor(chunk)
