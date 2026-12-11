@@ -129,7 +129,8 @@ object VideoSaver {
         }
         val builder = Composition.Builder(EditedMediaItemSequence.Builder(edited).build())
         if (edit.rotation % 360 != 0) {
-            val rotate = ScaleAndRotateTransformation.Builder().setRotationDegrees((360 - edit.rotation % 360).toFloat()) // Media3 gira in senso antiorario.build()
+            // Media3 gira in senso antiorario
+            val rotate = ScaleAndRotateTransformation.Builder().setRotationDegrees((360 - edit.rotation % 360).toFloat()).build()
             builder.setEffects(Effects(emptyList(), listOf(rotate)))
         }
         // se un video non ha l'audio e un altro sì, serve una traccia audio (anche muta) per tutti
