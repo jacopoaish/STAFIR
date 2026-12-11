@@ -13,6 +13,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -566,6 +568,7 @@ private fun FilterTools(state: EditState, thumbs: Map<PhotoFilter, ImageBitmap>,
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AiTools(
     state: EditState,
@@ -578,21 +581,16 @@ private fun AiTools(
     onEnd: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            item {
-                OutlinedButton(onClick = onAuto) {
-                    Icon(Icons.Filled.AutoAwesome, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Migliora automaticamente")
-                }
+        // tutti visibili: vanno a capo invece di scorrere di lato
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            OutlinedButton(onClick = onAuto) {
+                Icon(Icons.Filled.AutoAwesome, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Migliora automaticamente")
             }
-            item {
-                OutlinedButton(onClick = onDeblur) {
-                    Icon(Icons.Filled.CenterFocusStrong, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Correggi sfocatura")
-                }
+            OutlinedButton(onClick = onDeblur) {
+                Icon(Icons.Filled.CenterFocusStrong, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Correggi sfocatura")
             }
-            item {
-                OutlinedButton(onClick = onMotion) {
-                    Icon(Icons.Filled.Vibration, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Correggi mosso")
-                }
+            OutlinedButton(onClick = onMotion) {
+                Icon(Icons.Filled.Vibration, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Correggi mosso")
             }
         }
         LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

@@ -25,7 +25,10 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -109,7 +112,7 @@ private val SPEEDS = listOf(0.5f to "0,5×", 1f to "1×", 2f to "2×", 4f to "4�
  * si tolgono pezzi in mezzo, si cambia la velocità, si ruota, si aggiungono altri video in coda,
  * si può togliere l'audio, e si salva come nuovo video. Si può anche salvare un fotogramma come foto.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable
 fun VideoEditorScreen(vm: GalleryViewModel, mediaId: Long, onClose: () -> Unit) {
@@ -359,17 +362,18 @@ fun VideoEditorScreen(vm: GalleryViewModel, mediaId: Long, onClose: () -> Unit) 
                     )
                 }
             }
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton(onClick = {
+            // tutti i comandi visibili: vanno a capo invece di scorrere di lato
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedButton(contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp), onClick = {
                     val p = player.currentPosition
                     if (end - p >= MIN_CLIP_MS) start = p
                 }) { Icon(Icons.Filled.ContentCut, null, Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)); Text("Inizio qui") }
-                OutlinedButton(onClick = {
+                OutlinedButton(contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp), onClick = {
                     val p = player.currentPosition
                     if (p - start >= MIN_CLIP_MS) end = p
                 }) { Icon(Icons.Filled.ContentCut, null, Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)); Text("Fine qui") }
                 val from = cutFrom
-                OutlinedButton(onClick = {
+                OutlinedButton(contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp), onClick = {
                     val p = player.currentPosition
                     if (from == null) {
                         cutFrom = p
@@ -383,7 +387,7 @@ fun VideoEditorScreen(vm: GalleryViewModel, mediaId: Long, onClose: () -> Unit) 
                     Icon(Icons.Filled.ContentCut, null, Modifier.size(16.dp)); Spacer(Modifier.width(4.dp))
                     Text(if (from == null) "Togli da qui" else "…fino a qui")
                 }
-                OutlinedButton(onClick = { rotation = (rotation + 90) % 360 }) {
+                OutlinedButton(contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp), onClick = { rotation = (rotation + 90) % 360 }) {
                     Icon(Icons.AutoMirrored.Filled.RotateRight, null, Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)); Text("Ruota")
                 }
                 FilterChip(
@@ -392,7 +396,7 @@ fun VideoEditorScreen(vm: GalleryViewModel, mediaId: Long, onClose: () -> Unit) 
                     leadingIcon = { Icon(if (mute) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp, null, Modifier.size(16.dp)) },
                     colors = chipColors(),
                 )
-                OutlinedButton(onClick = {
+                OutlinedButton(contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp), onClick = {
                     player.pause()
                     pickVideos.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
                 }) { Icon(Icons.Filled.VideoLibrary, null, Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)); Text("Unisci un altro video") }

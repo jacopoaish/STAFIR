@@ -320,8 +320,11 @@ if tap "VID_20230815"; then
   if tap "Modifica"; then
     wait_for "Modifica il video" 20
     shot 27a-video-editor 2
-    tap "Riproduci"; sleep 1
-    tap "Fine qui" # «Fine qui» funziona anche mentre il video va
+    # le coordinate si leggono prima: il video dura solo 4 s
+    FINE=$(find_node "Fine qui"); PLAY=$(find_node "Riproduci")
+    adb shell input tap $PLAY </dev/null; sleep 1.5
+    adb shell input tap $FINE </dev/null # «Fine qui» funziona anche mentre il video va
+    sleep 1
     shot 27b-video-fine-qui 1
     if tap "fotogramma come foto"; then sleep 4; fi
     if tap "Salva"; then
