@@ -201,7 +201,7 @@ class FaceAndMigrationTest {
         assertEquals(4, ad.count(id))
         assertEquals(4, md.countRaw(SearchSqlBuilder.count(SearchQuery(albumId = id), .6f)))
         // l'album si combina con la ricerca
-        assertEquals(1, md.countRaw(SearchSqlBuilder.count(SearchQuery(albumId = id, freeText = listOf("IMG_4")), .6f)))
+        assertEquals(1, md.countRaw(SearchSqlBuilder.count(SearchQuery(albumId = id, dateRange = com.stafir.domain.DateRange(4000, 5000, "x")), .6f)))
         val list = ad.albums().first()
         assertEquals(listOf("Canada"), list.map { it.name })
         assertEquals(4, list.single().count)

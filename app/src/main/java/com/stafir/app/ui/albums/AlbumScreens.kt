@@ -117,8 +117,9 @@ fun AlbumsScreen(vm: GalleryViewModel, onBack: () -> Unit, onAlbum: (Long) -> Un
                             Modifier.aspectRatio(1f).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh),
                             contentAlignment = Alignment.Center,
                         ) {
-                            if (a.coverId != null) {
-                                AsyncImage(Thumb(a.coverId, a.coverIsVideo == true, a.coverDateModified ?: 0), a.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                            val cover = a.coverId
+                            if (cover != null) {
+                                AsyncImage(Thumb(cover, a.coverIsVideo == true, a.coverDateModified ?: 0), a.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                             } else {
                                 Icon(Icons.Filled.PhotoLibrary, null, Modifier.size(40.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
