@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -360,7 +361,7 @@ fun EditorScreen(vm: GalleryViewModel, mediaId: Long, onClose: () -> Unit) {
 
         // --- Strumenti ---
         Column(Modifier.fillMaxWidth().background(Color(0xFF121212)).navigationBarsPadding()) {
-            Box(Modifier.fillMaxWidth().height(150.dp).padding(horizontal = 12.dp, vertical = 8.dp)) {
+            Box(Modifier.fillMaxWidth().heightIn(min = 150.dp).padding(horizontal = 12.dp, vertical = 8.dp)) {
                 when (tab) {
                     EditorTab.CROP -> CropTools(
                         state = state, imageAspect = geoSize.width / geoSize.height,
@@ -401,7 +402,7 @@ fun EditorScreen(vm: GalleryViewModel, mediaId: Long, onClose: () -> Unit) {
                         },
                         onMotion = {
                             val current = state.adjust.motion
-                            commit(state.copy(adjust = state.adjust.copy(motion = if (current > 0f) current else 0.6f)))
+                            commit(state.copy(adjust = state.adjust.copy(motion = if (current > 0f) current else 0.5f)))
                             tool = Tool.MOTION
                             tab = EditorTab.ADJUST
                             Toast.makeText(ctx, "Mosso corretto: scegli la direzione in cui si è mossa la foto", Toast.LENGTH_LONG).show()
