@@ -377,6 +377,77 @@ if tap "VID_20230815"; then
     fi
   fi
 fi
+# 9f) Album e comandi in italiano
+allow_system() { # conferma di sistema di Android (cestino, preferiti, modifica)
+  for _ in $(seq 1 10); do
+    for b in "exact:Allow" "exact:Consenti"; do
+      c=$(find_node "$b"); if [ -n "$c" ]; then adb shell input tap $c </dev/null; echo "👆 $b"; return 0; fi
+    done
+    sleep 1
+  done
+  log "❌ Nessuna conferma di sistema"; FAIL=1; return 1
+}
+wa_row() { adb shell content query --uri content://media/external/images/media --projection _display_name:relative_path:is_favorite </dev/null | grep "WA0003"; }
+restart
+search "crea%sun%salbum%sRitratti%scon%sle%sfoto%sdel%s2025" 29-comando-album
+N=$(results | grep -o "^[0-9]*")
+log "Il comando si applica a $N file"
+if tap "Esegui"; then
+  if wait_for "tieni premuto per selezionare" 20; then
+    shot 29b-album-creato 1
+    [ -n "$N" ] && [ -n "$(find_node "$N file ·" --any)" ] && log "✅ Album «Ritratti» creato con $N file dal comando" || { log "❌ L'album non ha $N file"; FAIL=1; }
+  fi
+  adb shell input keyevent 4 </dev/null; sleep 2
+  if tap "exact:Album"; then
+    sleep 2; shot 29c-elenco-album 1
+    [ -n "$(find_node "Ritratti" --any)" ] && log "✅ L'album compare nell'elenco degli album" || { log "❌ Album non nell'elenco"; FAIL=1; }
+    adb shell input keyevent 4 </dev/null; sleep 2
+  fi
+fi
+# selezione → «Aggiungi a un album» (album esistente)
+restart
+search "whatsapp" 29d-cerca-whatsapp
+C=$(find_node "IMG-20240110" --any)
+if [ -n "$C" ]; then
+  adb shell input swipe $C $C 800 </dev/null; sleep 1
+  if tap "Aggiungi a un album"; then sleep 1; tap "Ritratti"; sleep 2; fi
+fi
+restart
+if tap "exact:Album"; then
+  sleep 2
+  tap "Ritratti"; sleep 2
+  [ -n "$(find_node "$((N + 1)) file ·" --any)" ] && log "✅ Selezione aggiunta all'album ($((N + 1)) file)" || { log "❌ Aggiunta dalla selezione non riuscita"; FAIL=1; }
+  shot 29e-album-10 1
+fi
+restart
+search "aggiungi%sai%spreferiti%sle%sfoto%sdi%swhatsapp" 29f-comando-preferiti
+if tap "Esegui"; then
+  allow_system; sleep 4
+  log "    $(wa_row)"
+  wa_row | grep -q "is_favorite=1" && log "✅ Comando «aggiungi ai preferiti» eseguito" || { log "❌ Preferiti non aggiunti"; FAIL=1; }
+fi
+restart
+search "sposta%sle%sfoto%sdi%swhatsapp%snella%scartella%sArchivio" 29g-comando-sposta
+if tap "Esegui"; then
+  allow_system; sleep 5
+  shot 29h-dopo-spostamento 1
+  log "    $(wa_row)"
+  wa_row | grep -q "relative_path=Pictures/Archivio/" && log "✅ Comando «sposta nella cartella» eseguito" || { log "❌ File non spostato"; FAIL=1; }
+fi
+restart
+BEFORE=$(media_count)
+search "elimina%sle%sfoto%sdi%swhatsapp" 29i-comando-elimina
+if tap "Esegui"; then
+  allow_system; sleep 4
+  AFTER=$(media_count)
+  [ "$AFTER" != "$BEFORE" ] && [ -z "$(wa_row)" ] && log "✅ Comando «elimina» eseguito: nel cestino ($BEFORE → $AFTER)" || { log "❌ Cestino non riuscito ($BEFORE → $AFTER)"; FAIL=1; }
+fi
+restart
+if tap "exact:Album"; then
+  sleep 2; tap "Ritratti"; sleep 2
+  [ -n "$(find_node "$N file ·" --any)" ] && log "✅ Il file nel cestino è uscito dall'album ($N file)" || { log "❌ L'album conta ancora il file nel cestino"; FAIL=1; }
+  shot 29j-album-dopo-cestino 1
+fi
 adb logcat -d </dev/null | grep -iE "Transformer|ExportException" | tail -5 | while IFS= read -r l; do log "    $l"; done
 
 # 10) Icona nell'elenco delle app del launcher

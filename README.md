@@ -25,7 +25,8 @@ Galleria intelligente per Android: gestisce, riconosce, classifica e cerca **tut
 | Analisi in background solo in carica, protezione dal calore, ripresa automatica, file nuovi rilevati da soli | ✅ |
 | Guida HyperOS (avvio automatico, batteria) e rilevamento interruzioni | ✅ |
 | Banco qualità: etichetti a mano alcune tue foto e misuri precisione, richiamo e tempi | ✅ |
-| Riconoscimento comandi ("crea…", "sposta…"): capiti e spiegati, eseguiti nelle prossime fasi | 🟡 |
+| Comandi in italiano eseguiti con conferma: album, sposta in cartella, preferiti, cestino, condividi (caroselli e reel: prossime fasi) | ✅ |
+| Album di Stafir (senza copiare i file), da comando, dalla selezione o dal visualizzatore | ✅ |
 
 ## Cosa aggiunge la Fase 2 – Volti e persone
 

@@ -54,6 +54,10 @@ interface MediaDao {
     @Query("DELETE FROM face WHERE mediaId IN (:ids)")
     suspend fun deleteFacesFor(ids: List<Long>)
 
+    /** Dopo uno spostamento in un'altra cartella. */
+    @Query("UPDATE media SET relativePath = :path, bucketName = :bucket WHERE id IN (:ids)")
+    suspend fun setFolder(ids: List<Long>, path: String, bucket: String)
+
     @Query("DELETE FROM album_item WHERE mediaId IN (:ids)")
     suspend fun deleteAlbumItemsFor(ids: List<Long>)
 

@@ -20,6 +20,8 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.stafir.app.system.Permissions
 import com.stafir.app.ui.GalleryViewModel
+import com.stafir.app.ui.albums.AlbumScreen
+import com.stafir.app.ui.albums.AlbumsScreen
 import com.stafir.app.ui.home.HomeScreen
 import com.stafir.app.ui.onboarding.OnboardingScreen
 import com.stafir.app.ui.people.PeopleScreen
@@ -72,6 +74,28 @@ class MainActivity : ComponentActivity() {
                             onStats = { nav.navigate("stats") },
                             onBatteryGuide = { nav.navigate("battery") },
                             onPeople = { nav.navigate("people") },
+                            onAlbums = { nav.navigate("albums") },
+                            onAlbum = { id -> nav.navigate("album/$id") },
+                        )
+                    }
+                    composable("albums") {
+                        AlbumsScreen(vm = gallery, onBack = { nav.popBackStack() }, onAlbum = { id -> nav.navigate("album/$id") })
+                    }
+                    composable("album/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { entry ->
+                        val id = entry.arguments?.getLong("id") ?: 0L
+                        AlbumScreen(vm = gallery, albumId = id, onBack = { nav.popBackStack() }, onOpen = { index -> nav.navigate("album/$id/viewer/$index") })
+                    }
+                    composable(
+                        "album/{id}/viewer/{index}",
+                        arguments = listOf(navArgument("id") { type = NavType.LongType }, navArgument("index") { type = NavType.IntType }),
+                    ) { entry ->
+                        ViewerScreen(
+                            vm = gallery,
+                            startIndex = entry.arguments?.getInt("index") ?: 0,
+                            onBack = { nav.popBackStack() },
+                            onPerson = { other -> nav.navigate("person/$other") },
+                            albumId = entry.arguments?.getLong("id") ?: 0L,
+                            onEdit = { mediaId -> nav.navigate("edit/$mediaId") },
                         )
                     }
                     composable(

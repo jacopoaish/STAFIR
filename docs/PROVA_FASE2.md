@@ -2,6 +2,22 @@
 1. Dal telefono scarica il file **Stafir-fase2-buildN.apk** qui sotto (sezione *Assets*).
 2. Aprilo e tocca **Installa**: si installa sopra la Fase 1 senza perdere nulla (le foto già analizzate vengono solo ripassate per cercare i volti).
 
+## Novità: album e comandi in italiano
+1. In alto, accanto a 👥, c'è la nuova icona **🖼️ «Album»**: elenco degli album con copertina e numero di file; **＋** per crearne uno vuoto.
+2. **Comandi nella barra di ricerca** (scritti o dettati). Sotto la barra compare una scheda col comando capito e quanti file riguarda; **non succede nulla finché non tocchi «Esegui»** (o «Annulla»):
+   - «**crea un album Canada con le foto in Canada**» → crea l'album e lo apre
+   - «**metti le foto di Marco nell'album Famiglia**» → aggiunge (se l'album non c'è, lo crea)
+   - «**sposta gli screenshot del 2022 nella cartella Archivio**» → sposta davvero i file in *Immagini/Archivio* (Android chiede il permesso)
+   - «**aggiungi ai preferiti i selfie in Colombia**» / «**togli dai preferiti gli screenshot**» (Android chiede conferma)
+   - «**elimina gli screenshot del 2021**» → nel cestino (Android chiede conferma; si recuperano per 30 giorni)
+   - «**condividi le foto del mare di agosto**» → si apre la scelta dell'app
+   - Il nome può essere tra virgolette: «crea un album chiamato «Vacanze al mare» con …»
+3. Per sicurezza: se la frase non indica i file, o nessun file corrisponde, o sono troppi (oltre 2.000; 500 per condividere) la scheda lo dice e «Esegui» resta spento.
+4. **Dalla griglia**: tieni premuto per selezionare → icona **«Aggiungi a un album»** → scegli un album o scrivi il nome di uno nuovo.
+5. **Dal visualizzatore**: menu **⋮ → «Aggiungi a un album…»**.
+6. **Dentro un album**: tocca per vedere; tieni premuto per selezionare → **«Togli dall'album»** (i file restano nel telefono) o **Condividi**; menu ⋮ → **Rinomina / Elimina l'album** (si elimina solo l'album, mai i file).
+7. Gli album non spostano né copiano i file: un file può stare in più album. Se cancelli un file dal telefono, esce da solo dagli album.
+
 ## Novità: montaggio video e «Correggi mosso»
 1. **Video**: apri un video → **✏️ «Modifica»** → schermata **«Modifica il video»**.
 2. **Togliere un pezzo in mezzo**: durante la riproduzione (o fermo sul punto giusto) tocca **«Togli da qui»**, vai alla fine del pezzo e tocca **«…fino a qui»**. Il pezzo diventa **rosso** sulla striscia dei fotogrammi e compare il chip **«Tolto 0:01,2–0:02,0 ✕»** (toccalo per rimetterlo). In riproduzione i pezzi tolti vengono **saltati**. Se ne possono togliere quanti vuoi.

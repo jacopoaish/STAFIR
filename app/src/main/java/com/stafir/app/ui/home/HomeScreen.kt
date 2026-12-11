@@ -57,6 +57,8 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.LibraryAdd
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
@@ -65,6 +67,7 @@ import androidx.compose.material.icons.outlined.Circle
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -120,7 +123,11 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import coil3.compose.AsyncImage
 import com.stafir.app.ui.AnalysisUi
+import com.stafir.app.ui.CommandEffect
 import com.stafir.app.ui.GalleryViewModel
+import com.stafir.app.ui.PendingCommand
+import com.stafir.app.ui.albums.AddToAlbumDialog
+import com.stafir.domain.Action
 import com.stafir.app.ui.common.Format
 import com.stafir.app.ui.common.Thumb
 import com.stafir.core.db.MediaEntity
@@ -143,6 +150,8 @@ fun HomeScreen(
     onStats: () -> Unit,
     onBatteryGuide: () -> Unit,
     onPeople: () -> Unit,
+    onAlbums: () -> Unit = {},
+    onAlbum: (Long) -> Unit = {},
 ) {
     val ctx = LocalContext.current
     val items = vm.paging.collectAsLazyPagingItems()
@@ -204,6 +213,36 @@ fun HomeScreen(
         }
     }
 
+    // Comandi: conferme di sistema, condivisione, messaggi
+    val busy by vm.busy.collectAsStateWithLifecycle()
+    var addToAlbum by remember { mutableStateOf(false) }
+    val confirmLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { r ->
+        vm.commandConfirmed(r.resultCode == Activity.RESULT_OK)
+    }
+    LaunchedEffect(Unit) {
+        vm.effects.collect { e ->
+            when (e) {
+                is CommandEffect.Message -> Toast.makeText(ctx, e.text, Toast.LENGTH_LONG).show()
+                is CommandEffect.OpenAlbum -> { Toast.makeText(ctx, e.text, Toast.LENGTH_LONG).show(); onAlbum(e.albumId) }
+                is CommandEffect.Share -> {
+                    val send = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+                        type = "*/*"
+                        putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(e.uris))
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    ctx.startActivity(Intent.createChooser(send, "Condividi"))
+                }
+                is CommandEffect.Confirm -> confirmLauncher.launch(IntentSenderRequest.Builder(e.sender).build())
+            }
+        }
+    }
+    if (addToAlbum) {
+        AddToAlbumDialog(vm, onDismiss = { addToAlbum = false }) { name ->
+            addToAlbum = false
+            vm.addSelectionToAlbum(name) { Toast.makeText(ctx, it, Toast.LENGTH_LONG).show() }
+        }
+    }
+
     Scaffold(
         topBar = {
             if (selecting) {
@@ -215,6 +254,7 @@ fun HomeScreen(
                         IconButton(onClick = { if (all) vm.clearSelection() else vm.selectAll() }) {
                             Icon(if (all) Icons.Filled.Deselect else Icons.Filled.SelectAll, if (all) "Deseleziona tutto" else "Seleziona tutto")
                         }
+                        IconButton(onClick = { addToAlbum = true }) { Icon(Icons.Filled.LibraryAdd, "Aggiungi a un album") }
                         IconButton(onClick = {
                             if (selection.size > MAX_SHARE) {
                                 Toast.makeText(ctx, "Puoi condividere al massimo ${Format.count(MAX_SHARE)} file alla volta", Toast.LENGTH_LONG).show()
@@ -273,6 +313,7 @@ fun HomeScreen(
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                             keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
                         )
+                        IconButton(onClick = onAlbums) { Icon(Icons.Filled.PhotoLibrary, "Album") }
                         IconButton(onClick = onPeople) { Icon(Icons.Filled.People, "Tutte le persone") }
                         IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, "Impostazioni") }
                     }
@@ -298,6 +339,8 @@ fun HomeScreen(
                 Banner("Hai concesso l'accesso solo ad alcune foto. Per vedere tutto l'archivio consenti l'accesso completo.", action = null, onAction = {}, onDismiss = null)
             }
             AnalysisCard(analysis, onNow = { vm.analyzeNow() }, onStop = { vm.stopAnalysis() }, onDetails = onStats)
+            busy?.let { Banner(it, action = null, onAction = {}, onDismiss = null) }
+            search.command?.let { pc -> CommandCard(pc, busy = busy != null, onRun = { focus.clearFocus(); vm.runCommand() }, onCancel = { vm.clearAll() }) }
 
             // Cosa ho capito
             if (search.understood.isNotEmpty() || search.notice != null) {
@@ -411,7 +454,7 @@ private fun FilterRow(vm: GalleryViewModel, onPeople: () -> Unit) {
     }
 }
 
-private const val MAX_SHARE = 500
+private const val MAX_SHARE = GalleryViewModel.MAX_SHARE
 private const val MAX_TRASH = 2_000
 
 @Composable
@@ -426,6 +469,35 @@ private fun DropChip(label: String, activeCount: Int, content: @Composable (clos
         )
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             content { open = false }
+        }
+    }
+}
+
+/** Il comando capito, con «Esegui»: niente succede senza questo tocco. */
+@Composable
+private fun CommandCard(pc: PendingCommand, busy: Boolean, onRun: () -> Unit, onCancel: () -> Unit) {
+    Card(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+    ) {
+        Column(Modifier.padding(12.dp)) {
+            Text(pc.command.title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+            val what = when {
+                pc.problem != null -> pc.problem
+                pc.count == 0 -> "Album vuoto: potrai aggiungere i file dopo."
+                else -> "Si applica ai ${Format.plural(pc.count, "file", "file")} qui sotto." + when (pc.command.action) {
+                    Action.MOVE_TO_FOLDER -> " Verranno spostati nella cartella Immagini/${pc.command.target}."
+                    Action.TRASH -> " Il telefono chiederà conferma; dal cestino si recuperano per 30 giorni."
+                    Action.CREATE_ALBUM, Action.ADD_TO_ALBUM -> " I file restano dove sono."
+                    else -> ""
+                }
+            }
+            Text(what, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
+            Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = onCancel) { Text("Annulla") }
+                Spacer(Modifier.width(8.dp))
+                Button(onClick = onRun, enabled = pc.runnable && !busy) { Text("Esegui") }
+            }
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.stafir.app.ui.viewer
 
+import android.widget.Toast
 import android.app.Activity
 import android.content.Intent
 import androidx.compose.material3.DropdownMenuItem
@@ -41,6 +42,7 @@ import androidx.compose.material.icons.filled.ImageSearch
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.LibraryAdd
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
@@ -74,6 +76,7 @@ import coil3.compose.SubcomposeAsyncImage
 import coil3.request.ImageRequest
 import com.stafir.app.StafirApp
 import com.stafir.app.ui.GalleryViewModel
+import com.stafir.app.ui.albums.AddToAlbumDialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stafir.app.ui.common.Format
 import com.stafir.app.ui.common.Thumb
@@ -106,8 +109,15 @@ fun ViewerScreen(
     onPerson: (Long) -> Unit,
     personId: Long? = null,
     onEdit: (Long) -> Unit = {},
+    albumId: Long? = null,
 ) {
-    val source = remember(personId) { if (personId == null) vm.paging else vm.personPaging(personId) }
+    val source = remember(personId, albumId) {
+        when {
+            personId != null -> vm.personPaging(personId)
+            albumId != null -> vm.albumPaging(albumId)
+            else -> vm.paging
+        }
+    }
     val items = source.collectAsLazyPagingItems()
     // Aspetta che la lista sia pronta prima di posizionarsi sulla foto scelta
     var ready by remember { mutableStateOf(items.itemCount > startIndex) }
@@ -121,13 +131,20 @@ fun ViewerScreen(
     }
     val pager = rememberPagerState(initialPage = startIndex) { items.itemCount }
     LaunchedEffect(pager) {
-        snapshotFlow { pager.currentPage }.collect { if (personId == null) vm.lastViewedIndex = it }
+        snapshotFlow { pager.currentPage }.collect { if (personId == null && albumId == null) vm.lastViewedIndex = it }
     }
     var chrome by remember { mutableStateOf(true) }
     var info by remember { mutableStateOf<MediaEntity?>(null) }
     var lensAsk by remember { mutableStateOf<MediaEntity?>(null) }
     var moreMenu by remember { mutableStateOf(false) }
+    var albumFor by remember { mutableStateOf<Long?>(null) }
     val ctx = LocalContext.current
+    albumFor?.let { id ->
+        AddToAlbumDialog(vm, onDismiss = { albumFor = null }) { name ->
+            albumFor = null
+            vm.addToAlbum(name, listOf(id)) { Toast.makeText(ctx, it, Toast.LENGTH_SHORT).show() }
+        }
+    }
     val requestLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { r ->
         if (r.resultCode == Activity.RESULT_OK) vm.refresh()
     }
@@ -194,6 +211,11 @@ fun ViewerScreen(
                                 text = { Text("Condividi…") },
                                 leadingIcon = { Icon(Icons.Filled.Share, null) },
                                 onClick = { moreMenu = false; share(ctx, m) },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Aggiungi a un album…") },
+                                leadingIcon = { Icon(Icons.Filled.LibraryAdd, null) },
+                                onClick = { moreMenu = false; albumFor = m.id },
                             )
                         }
                     }
