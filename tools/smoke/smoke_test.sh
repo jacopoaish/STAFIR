@@ -289,6 +289,7 @@ if tap "IMG_202503"; then
     shot 26a-editor 2
     if tap "Filtri"; then sleep 2; tap "Filtro Drammatico"; shot 26b-editor-filtro 3; fi
     if tap "AI"; then sleep 1; tap "Correggi sfocatura"; sleep 4; shot 26b2-editor-correggi-sfocatura 1; fi
+    if tap "AI"; then sleep 1; tap "Correggi mosso"; sleep 1; tap "Direzione del mosso"; sleep 5; shot 26b3-editor-correggi-mosso 1; fi
     if tap "AI"; then
       sleep 1
       tap "Sfondo sfocato"
@@ -317,7 +318,7 @@ search "video" 27-video-cerca
 if tap "VID_20230815"; then
   sleep 3
   if tap "Modifica"; then
-    wait_for "Taglia il video" 20
+    wait_for "Modifica il video" 20
     shot 27a-video-editor 2
     tap "Riproduci"; sleep 1
     tap "Fine qui" # «Fine qui» funziona anche mentre il video va
@@ -326,7 +327,7 @@ if tap "VID_20230815"; then
     if tap "Salva"; then
       sleep 1
       tap "Salva come nuovo video"
-      for _ in $(seq 1 60); do [ -z "$(find_node "Taglia il video" --any)" ] && break; sleep 1; done
+      for _ in $(seq 1 60); do [ -z "$(find_node "Modifica il video" --any)" ] && break; sleep 1; done
       sleep 3
       shot 27c-video-salvato 1
       AFTER=$(media_count)
@@ -337,6 +338,30 @@ if tap "VID_20230815"; then
       log "Video tagliato: $DUR"
       MS=$(echo "$DUR" | sed -n 's/.*duration=\([0-9]*\).*/\1/p' | head -1)
       [ -n "$MS" ] && [ "$MS" -lt 3800 ] && log "✅ Il video tagliato è più corto (${MS} ms invece di 4000)" || { log "❌ Il video tagliato non è più corto"; FAIL=1; }
+    fi
+  fi
+fi
+# 9e) Video: velocità 2× e rotazione (ricodifica completa, audio compreso)
+restart
+BEFORE=$(media_count)
+search "video" 28-video2-cerca
+if tap "VID_20230815"; then
+  sleep 3
+  if tap "Modifica"; then
+    wait_for "Modifica il video" 20
+    tap "2×"; sleep 1
+    tap "Ruota"; sleep 2
+    shot 28a-video-2x-ruotato 1
+    if tap "Salva"; then
+      sleep 1
+      tap "Salva come nuovo video"
+      for _ in $(seq 1 90); do [ -z "$(find_node "Modifica il video" --any)" ] && break; sleep 1; done
+      sleep 3
+      shot 28b-video2-salvato 1
+      DUR=$(adb shell content query --uri content://media/external/video/media --projection _display_name:duration:width:height </dev/null | grep modificato)
+      log "Video modificato: $DUR"
+      MS=$(echo "$DUR" | sed -n 's/.*duration=\([0-9]*\).*/\1/p' | head -1)
+      [ -n "$MS" ] && [ "$MS" -gt 1200 ] && [ "$MS" -lt 2300 ] && log "✅ Video a velocità 2× salvato (${MS} ms)" || { log "❌ Video a velocità 2× non salvato o durata sbagliata"; FAIL=1; }
     fi
   fi
 fi

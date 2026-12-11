@@ -2,6 +2,15 @@
 1. Dal telefono scarica il file **Stafir-fase2-buildN.apk** qui sotto (sezione *Assets*).
 2. Aprilo e tocca **Installa**: si installa sopra la Fase 1 senza perdere nulla (le foto già analizzate vengono solo ripassate per cercare i volti).
 
+## Novità: montaggio video e «Correggi mosso»
+1. **Video**: apri un video → **✏️ «Modifica»** → schermata **«Modifica il video»**.
+2. **Togliere un pezzo in mezzo**: durante la riproduzione (o fermo sul punto giusto) tocca **«Togli da qui»**, vai alla fine del pezzo e tocca **«…fino a qui»**. Il pezzo diventa **rosso** sulla striscia dei fotogrammi e compare il chip **«Tolto 0:01,2–0:02,0 ✕»** (toccalo per rimetterlo). In riproduzione i pezzi tolti vengono **saltati**. Se ne possono togliere quanti vuoi.
+3. **Velocità**: chip **0,5× · 1× · 2× · 4×** (l'anteprima va già alla velocità scelta; la «Durata» in alto a destra si aggiorna).
+4. **«Ruota»**: gira di 90° a ogni tocco (anteprima subito girata).
+5. **«Unisci un altro video»**: scegli uno o più video, verranno messi **in coda** al salvataggio (chip «+ nome ✕» per toglierli).
+6. **Salva → «Salva come nuovo video»**: il file si chiama *…_tagliato_…* (solo tagli, veloce e senza perdita) oppure *…_modificato_…* (velocità/rotazione/unione: richiede qualche secondo in più). L'originale resta com'era.
+7. **Foto mosse**: editor foto → **AI → «Correggi mosso»** (oppure in **Regola**). Compaiono due cursori: **intensità** e **«Direzione del mosso»** (0° = mosso orizzontale, 90° = verticale; il simbolo — ╲ | ╱ mostra la direzione). Prova qualche direzione: quella giusta rende i bordi netti senza aloni doppi. Si può combinare con «Correggi sfocatura».
+
 ## Novità: editor delle foto e condivisione con qualunque app
 1. Apri una foto → tocca **✏️ «Modifica»** nella barra in basso. Si apre l'editor con 4 schede in basso: **Ritaglia · Regola · Filtri · AI**.
 2. **Ritaglia**: ruota di 90°, specchia, proporzioni (**Libero, Originale, 1:1, 4:3, 3:4, 16:9, 9:16**), trascina gli angoli o il riquadro, cursore **«Raddrizza»** (in gradi).
@@ -10,7 +19,7 @@
 5. **AI**: **«Migliora automaticamente»**, **«Correggi sfocatura»** (porta al cursore in Regola); effetti sul soggetto trovato da solo: **Sfondo sfocato** (con intensità), **Colore solo sul soggetto**, **Sfondo bianco**, **Sfondo trasparente** (salva in PNG). Tutto sul telefono.
 6. In alto: **↶ Annulla / ↷ Ripristina**, e **tieni premuto ◧** per confrontare con l'originale.
 7. **Salva → «Salva una copia»** oppure **«Salva e condividi…»**: la copia compare accanto all'originale (stessa data e luogo). **L'originale non viene mai modificato.**
-8. **Video**: apri un video → **✏️ «Modifica»** → schermata **«Taglia il video»**: trascina le due maniglie sulla striscia dei fotogrammi (o usa **«Inizio qui» / «Fine qui»** durante la riproduzione), **«Senza audio»** se vuoi, poi **Salva → «Salva come nuovo video»**. Il taglio è veloce e senza perdita di qualità; l'originale resta com'era. L'icona **📷 in alto** («Tieni questo fotogramma come foto») salva l'istante che stai guardando.
+8. **Video**: apri un video → **✏️ «Modifica»** → schermata **«Modifica il video»**: trascina le due maniglie sulla striscia dei fotogrammi (o usa **«Inizio qui» / «Fine qui»** durante la riproduzione), **«Senza audio»** se vuoi, poi **Salva → «Salva come nuovo video»**. Il taglio è veloce e senza perdita di qualità; l'originale resta com'era. L'icona **📷 in alto** («Tieni questo fotogramma come foto») salva l'istante che stai guardando.
 9. Menu **⋮** in alto nel visualizzatore: **«Modifica con un'altra app…»** (es. editor di Xiaomi, Google Foto, Snapseed), **«Apri con un'altra app…»**, **«Usa come…»** (sfondo, foto del contatto), **«Condividi…»**.
 10. **Condividi** (dalla foto o selezionandone tante): si può mandare a **qualunque app** che accetta foto e video — mail, WhatsApp, Telegram, Drive, app di intelligenza artificiale (ChatGPT, Gemini, Claude…), ecc.
 

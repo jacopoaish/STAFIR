@@ -35,6 +35,7 @@ import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CenterFocusStrong
+import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Compare
 import androidx.compose.material.icons.filled.Crop
@@ -118,6 +119,7 @@ private enum class Tool(
     val min: Float = -1f,
 ) {
     DEBLUR("Correggi sfocatura", { it.deblur }, { a, v -> a.copy(deblur = v) }, min = 0f),
+    MOTION("Correggi mosso", { it.motion }, { a, v -> a.copy(motion = v) }, min = 0f),
     EXPOSURE("Esposizione", { it.exposure }, { a, v -> a.copy(exposure = v) }),
     BRIGHTNESS("Luminosità", { it.brightness }, { a, v -> a.copy(brightness = v) }),
     CONTRAST("Contrasto", { it.contrast }, { a, v -> a.copy(contrast = v) }),
@@ -395,6 +397,13 @@ fun EditorScreen(vm: GalleryViewModel, mediaId: Long, onClose: () -> Unit) {
                             tab = EditorTab.ADJUST
                             Toast.makeText(ctx, "Sfocatura corretta: regola l'intensità con il cursore", Toast.LENGTH_SHORT).show()
                         },
+                        onMotion = {
+                            val current = state.adjust.motion
+                            commit(state.copy(adjust = state.adjust.copy(motion = if (current > 0f) current else 0.6f)))
+                            tool = Tool.MOTION
+                            tab = EditorTab.ADJUST
+                            Toast.makeText(ctx, "Mosso corretto: scegli la direzione in cui si è mossa la foto", Toast.LENGTH_LONG).show()
+                        },
                         onEffect = { commit(state.copy(ai = it)) },
                         onLive = { live(state.copy(aiStrength = it)) }, onEnd = { endGesture() },
                     )
@@ -511,7 +520,26 @@ private fun AdjustTools(adjust: Adjustments, tool: Tool, onTool: (Tool) -> Unit,
             item { if (!adjust.isIdentity) TextButton(onClick = onReset) { Text("Azzera tutto") } }
         }
         ValueSlider(tool.italian, tool.get(adjust), tool.min..1f, { onLive(tool.set(adjust, (it * 100).roundToInt() / 100f)) }, onEnd)
+        if (tool == Tool.MOTION) {
+            // direzione in cui si è mossa la foto: 0° orizzontale, 90° verticale
+            ValueSlider(
+                "Direzione del mosso", adjust.motionAngle, 0f..180f,
+                { onLive(adjust.copy(motionAngle = (it / 5f).roundToInt() * 5f)) }, onEnd,
+                display = { "${directionSymbol(it)}  ${it.roundToInt()}°" },
+            )
+            if (adjust.motion > 0f) {
+                Text(
+                    "Prova diverse direzioni: quella giusta rende i bordi netti senza aloni.",
+                    color = Color.White.copy(alpha = 0.6f), style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        }
     }
+}
+
+/** Una linea che mostra la direzione (l'asse y dell'immagine va verso il basso). */
+private fun directionSymbol(deg: Float): String = when (((deg + 22.5f) / 45f).toInt() % 4) {
+    0 -> "—"; 1 -> "╲"; 2 -> "|"; else -> "╱"
 }
 
 @Composable
@@ -544,6 +572,7 @@ private fun AiTools(
     status: String?,
     onAuto: () -> Unit,
     onDeblur: () -> Unit,
+    onMotion: () -> Unit,
     onEffect: (AiEffect) -> Unit,
     onLive: (Float) -> Unit,
     onEnd: () -> Unit,
@@ -558,6 +587,11 @@ private fun AiTools(
             item {
                 OutlinedButton(onClick = onDeblur) {
                     Icon(Icons.Filled.CenterFocusStrong, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Correggi sfocatura")
+                }
+            }
+            item {
+                OutlinedButton(onClick = onMotion) {
+                    Icon(Icons.Filled.Vibration, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Correggi mosso")
                 }
             }
         }

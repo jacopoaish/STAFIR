@@ -1,6 +1,24 @@
 package com.stafir.app.ui.editor
 
 import android.content.Intent
+import android.content.Context
+import android.graphics.Matrix
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
+import androidx.compose.material.icons.automirrored.filled.RotateRight
+import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.VideoLibrary
+import androidx.compose.material3.InputChip
+import androidx.compose.material3.InputChipDefaults
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.graphicsLayer
+import com.stafir.domain.Span
+import com.stafir.domain.VideoCuts
 import android.graphics.Bitmap
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -84,8 +102,11 @@ import kotlinx.coroutines.withContext
 /** Durata più corta che si può tenere. */
 private const val MIN_CLIP_MS = 300L
 
+private val SPEEDS = listOf(0.5f to "0,5×", 1f to "1×", 2f to "2×", 4f to "4×")
+
 /**
- * Taglio dei video: si scelgono inizio e fine (trascinando la barra o con «Inizio qui / Fine qui»),
+ * Montaggio dei video: si scelgono inizio e fine (trascinando la barra o con «Inizio qui / Fine qui»),
+ * si tolgono pezzi in mezzo, si cambia la velocità, si ruota, si aggiungono altri video in coda,
  * si può togliere l'audio, e si salva come nuovo video. Si può anche salvare un fotogramma come foto.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -116,14 +137,31 @@ fun VideoEditorScreen(vm: GalleryViewModel, mediaId: Long, onClose: () -> Unit) 
     var duration by remember { mutableLongStateOf(m.durationMs.coerceAtLeast(0)) }
     var start by remember { mutableLongStateOf(0L) }
     var end by remember { mutableLongStateOf(m.durationMs.coerceAtLeast(0)) }
+    var cuts by remember { mutableStateOf<List<Span>>(emptyList()) }
+    var cutFrom by remember { mutableStateOf<Long?>(null) } // inizio del pezzo da togliere, in attesa della fine
+    var speed by remember { mutableFloatStateOf(1f) }
+    var rotation by remember { mutableIntStateOf(0) }
+    var extras by remember { mutableStateOf<List<Pair<Uri, String>>>(emptyList()) }
     var position by remember { mutableLongStateOf(0L) }
     var playing by remember { mutableStateOf(false) }
+    var videoAspect by remember { mutableFloatStateOf(0f) }
     var mute by remember { mutableStateOf(false) }
     var progress by remember { mutableIntStateOf(-1) } // -1 = non sta salvando
     var saveMenu by remember { mutableStateOf(false) }
     var askExit by remember { mutableStateOf(false) }
     var strip by remember { mutableStateOf<List<Bitmap>>(emptyList()) }
-    val edited = start > 0 || (duration > 0 && end < duration) || mute
+    val segments = VideoCuts.keptSegments(start, end, cuts)
+    val finalMs = VideoCuts.outputDuration(segments, speed)
+    val edited = start > 0 || (duration > 0 && end < duration) || mute || cuts.isNotEmpty() ||
+        speed != 1f || rotation != 0 || extras.isNotEmpty()
+
+    val pickVideos = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { uris ->
+        if (uris.isNotEmpty()) scope.launch {
+            val named = withContext(Dispatchers.IO) { uris.map { it to displayName(ctx, it) } }
+            extras = extras + named
+            Toast.makeText(ctx, "Verrà unito in coda quando salvi", Toast.LENGTH_SHORT).show()
+        }
+    }
 
     // Durata vera (dal lettore) e miniature lungo il video
     LaunchedEffect(player) {
@@ -134,44 +172,54 @@ fun VideoEditorScreen(vm: GalleryViewModel, mediaId: Long, onClose: () -> Unit) 
         }
         strip = withContext(Dispatchers.IO) { VideoSaver.filmstrip(ctx, m.contentUri(), duration, 8, 160) }
     }
-    // Durante la riproduzione resta dentro il tratto scelto (e ricomincia dall'inizio)
+    // Durante la riproduzione salta i pezzi tolti e resta dentro il tratto scelto
     LaunchedEffect(player) {
         while (true) {
             position = player.currentPosition
-            if (player.isPlaying && end > 0 && position >= end) {
-                player.pause()
-                player.seekTo(start)
+            if (player.isPlaying) {
+                val kept = VideoCuts.keptSegments(start, end, cuts)
+                when (val jump = VideoCuts.previewJump(position, kept)) {
+                    null -> Unit
+                    -1L -> { player.pause(); kept.firstOrNull()?.let { player.seekTo(it.startMs) } }
+                    else -> player.seekTo(jump)
+                }
             }
             playing = player.isPlaying
-            delay(80)
+            val vs = player.videoSize
+            if (vs.height > 0) videoAspect = vs.width * vs.pixelWidthHeightRatio / vs.height
+            delay(60)
         }
     }
     LaunchedEffect(mute) { player.volume = if (mute) 0f else 1f }
+    LaunchedEffect(speed) { player.setPlaybackSpeed(speed) }
 
     fun save(share: Boolean) {
         progress = 0
         player.pause()
         scope.launch {
             try {
-                val uri = VideoSaver.trimAndSave(ctx, m, start, end, mute) { progress = it }
+                val edit = VideoEdit(segments, mute, speed, rotation, extras.map { it.first })
+                val result = VideoSaver.save(ctx, m, edit) { progress = it }
                 withContext(Dispatchers.IO) {
                     runCatching { app.container.mediaSync.sync() }
                     app.container.database.mediaDao().bumpUi()
                 }
-                Toast.makeText(ctx, "Salvato un nuovo video: l'originale non è cambiato", Toast.LENGTH_LONG).show()
+                val msg = if (result.audioDropped) "Salvato un nuovo video, ma senza audio (il telefono non riusciva a convertirlo)"
+                else "Salvato un nuovo video: l'originale non è cambiato"
+                Toast.makeText(ctx, msg, Toast.LENGTH_LONG).show()
                 if (share) {
                     val send = Intent(Intent.ACTION_SEND).apply {
                         type = "video/mp4"
-                        putExtra(Intent.EXTRA_STREAM, uri)
+                        putExtra(Intent.EXTRA_STREAM, result.uri)
                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }
-                    ctx.startActivity(Intent.createChooser(send, "Condividi il video tagliato"))
+                    ctx.startActivity(Intent.createChooser(send, "Condividi il video"))
                 }
                 onClose()
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Toast.makeText(ctx, "Taglio non riuscito: ${e.message ?: e.javaClass.simpleName}", Toast.LENGTH_LONG).show()
+                Toast.makeText(ctx, "Salvataggio non riuscito: ${e.message ?: e.javaClass.simpleName}", Toast.LENGTH_LONG).show()
             } finally {
                 progress = -1
             }
@@ -185,9 +233,12 @@ fun VideoEditorScreen(vm: GalleryViewModel, mediaId: Long, onClose: () -> Unit) 
             try {
                 withContext(Dispatchers.IO) {
                     val frame = VideoSaver.frameAt(ctx, m.contentUri(), at) ?: error("fotogramma non leggibile")
+                    val turned = if (rotation == 0) frame else Bitmap.createBitmap(
+                        frame, 0, 0, frame.width, frame.height, Matrix().apply { postRotate(rotation.toFloat()) }, true,
+                    )
                     // la foto prende la data del momento del video in cui è stata presa
                     val asPhoto = m.copy(displayName = m.displayName.substringBeforeLast('.') + "_fotogramma.jpg", dateTaken = m.dateTaken + at)
-                    PhotoSaver.saveCopy(ctx, asPhoto, frame, png = false)
+                    PhotoSaver.saveCopy(ctx, asPhoto, turned, png = false)
                     runCatching { app.container.mediaSync.sync() }
                     app.container.database.mediaDao().bumpUi()
                 }
@@ -198,6 +249,11 @@ fun VideoEditorScreen(vm: GalleryViewModel, mediaId: Long, onClose: () -> Unit) 
         }
     }
 
+    fun reset() {
+        start = 0; end = duration; mute = false; cuts = emptyList(); cutFrom = null
+        speed = 1f; rotation = 0; extras = emptyList()
+    }
+
     BackHandler { if (progress >= 0) Unit else if (edited) askExit = true else onClose() }
 
     Column(Modifier.fillMaxSize().background(Color.Black)) {
@@ -205,12 +261,12 @@ fun VideoEditorScreen(vm: GalleryViewModel, mediaId: Long, onClose: () -> Unit) 
             IconButton(onClick = { if (edited) askExit = true else onClose() }, enabled = progress < 0) {
                 Icon(Icons.Filled.Close, "Chiudi l'editor", tint = Color.White)
             }
-            Text("Taglia il video", color = Color.White, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Text("Modifica il video", color = Color.White, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
             IconButton(onClick = { saveFrame() }, enabled = progress < 0) {
                 Icon(Icons.Filled.PhotoCamera, "Tieni questo fotogramma come foto", tint = Color.White)
             }
             Box {
-                Button(onClick = { saveMenu = true }, enabled = progress < 0 && end - start >= MIN_CLIP_MS) {
+                Button(onClick = { saveMenu = true }, enabled = progress < 0 && segments.sumOf { it.length } >= MIN_CLIP_MS) {
                     if (progress >= 0) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text("Salva")
                 }
                 DropdownMenu(expanded = saveMenu, onDismissRequest = { saveMenu = false }) {
@@ -220,9 +276,19 @@ fun VideoEditorScreen(vm: GalleryViewModel, mediaId: Long, onClose: () -> Unit) 
             }
         }
 
-        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().clipToBounds(), contentAlignment = Alignment.Center) {
+            // anteprima della rotazione: il riquadro del video girato deve stare tutto nello schermo
+            val boxW = constraints.maxWidth.toFloat()
+            val boxH = constraints.maxHeight.toFloat()
+            val turnedSideways = rotation % 180 != 0
+            val scale = if (!turnedSideways || videoAspect <= 0f || boxH <= 0f) 1f else {
+                val (cw, ch) = if (videoAspect > boxW / boxH) boxW to boxW / videoAspect else boxH * videoAspect to boxH
+                minOf(boxW / ch, boxH / cw)
+            }
             AndroidView(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().graphicsLayer {
+                    rotationZ = rotation.toFloat(); scaleX = scale; scaleY = scale
+                },
                 factory = { c -> PlayerView(c).apply { this.player = player; useController = false } },
             )
             if (progress >= 0) {
@@ -237,11 +303,14 @@ fun VideoEditorScreen(vm: GalleryViewModel, mediaId: Long, onClose: () -> Unit) 
             }
         }
 
-        Column(Modifier.fillMaxWidth().background(Color(0xFF121212)).navigationBarsPadding().padding(12.dp)) {
+        Column(
+            Modifier.fillMaxWidth().background(Color(0xFF121212)).navigationBarsPadding().padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = {
                     if (player.isPlaying) player.pause() else {
-                        if (player.currentPosition < start || player.currentPosition >= end) player.seekTo(start)
+                        if (VideoCuts.previewJump(player.currentPosition, segments) != null) segments.firstOrNull()?.let { player.seekTo(it.startMs) }
                         player.play()
                     }
                 }) {
@@ -251,13 +320,27 @@ fun VideoEditorScreen(vm: GalleryViewModel, mediaId: Long, onClose: () -> Unit) 
                     )
                 }
                 Text("${formatMs(position)} · tratto ${formatMs(start)} – ${formatMs(end)}", color = Color.White, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                Text("Durata ${formatMs(end - start)}", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium)
+                val more = if (extras.isEmpty()) "" else " + ${extras.size} video"
+                Text("Durata ${formatMs(finalMs)}$more", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium)
             }
-            // Striscia di fotogrammi con la barra del taglio sopra
+            // Striscia di fotogrammi con i pezzi tolti in rosso e la barra del taglio sopra
             Box(Modifier.fillMaxWidth().height(56.dp), contentAlignment = Alignment.Center) {
-                Row(Modifier.fillMaxWidth().height(40.dp).padding(horizontal = 10.dp)) {
-                    strip.forEach { b ->
-                        Image(b.asImageBitmap(), null, Modifier.weight(1f).height(40.dp), contentScale = ContentScale.Crop)
+                BoxWithConstraints(Modifier.fillMaxWidth().height(40.dp).padding(horizontal = 10.dp)) {
+                    Row(Modifier.fillMaxSize()) {
+                        strip.forEach { b ->
+                            Image(b.asImageBitmap(), null, Modifier.weight(1f).height(40.dp), contentScale = ContentScale.Crop)
+                        }
+                    }
+                    if (duration > 0) {
+                        val pending = cutFrom?.let { from -> Span(minOf(from, position), maxOf(from, position)) }
+                        (VideoCuts.normalize(0, duration, cuts) + listOfNotNull(pending)).forEach { c ->
+                            Box(
+                                Modifier.offset(x = maxWidth * (c.startMs.toFloat() / duration))
+                                    .width(maxWidth * (c.length.toFloat() / duration))
+                                    .height(40.dp)
+                                    .background(Color(0xAAE53935)),
+                            )
+                        }
                     }
                 }
                 if (duration > 0) {
@@ -285,13 +368,63 @@ fun VideoEditorScreen(vm: GalleryViewModel, mediaId: Long, onClose: () -> Unit) 
                     val p = player.currentPosition
                     if (p - start >= MIN_CLIP_MS) end = p
                 }) { Icon(Icons.Filled.ContentCut, null, Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)); Text("Fine qui") }
+                val from = cutFrom
+                OutlinedButton(onClick = {
+                    val p = player.currentPosition
+                    if (from == null) {
+                        cutFrom = p
+                        Toast.makeText(ctx, "Vai alla fine del pezzo da togliere e premi «…fino a qui»", Toast.LENGTH_SHORT).show()
+                    } else {
+                        val cut = Span(minOf(from, p), maxOf(from, p))
+                        if (cut.length >= VideoCuts.MIN_PIECE_MS) cuts = VideoCuts.normalize(0, duration, cuts + cut)
+                        cutFrom = null
+                    }
+                }) {
+                    Icon(Icons.Filled.ContentCut, null, Modifier.size(16.dp)); Spacer(Modifier.width(4.dp))
+                    Text(if (from == null) "Togli da qui" else "…fino a qui")
+                }
+                OutlinedButton(onClick = { rotation = (rotation + 90) % 360 }) {
+                    Icon(Icons.AutoMirrored.Filled.RotateRight, null, Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)); Text("Ruota")
+                }
                 FilterChip(
                     selected = mute, onClick = { mute = !mute },
                     label = { Text("Senza audio") },
                     leadingIcon = { Icon(if (mute) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp, null, Modifier.size(16.dp)) },
-                    colors = FilterChipDefaults.filterChipColors(labelColor = Color.White, iconColor = Color.White, selectedLabelColor = Color.Black, selectedContainerColor = Color.White),
+                    colors = chipColors(),
                 )
-                TextButton(onClick = { start = 0; end = duration; mute = false }, enabled = edited) { Text("Ripristina") }
+                OutlinedButton(onClick = {
+                    player.pause()
+                    pickVideos.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
+                }) { Icon(Icons.Filled.VideoLibrary, null, Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)); Text("Unisci un altro video") }
+                TextButton(onClick = { reset() }, enabled = edited) { Text("Ripristina") }
+            }
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.Speed, null, Modifier.size(18.dp), tint = Color.White)
+                Text("Velocità", color = Color.White, style = MaterialTheme.typography.bodyMedium)
+                SPEEDS.forEach { (value, label) ->
+                    FilterChip(selected = speed == value, onClick = { speed = value }, label = { Text(label) }, colors = chipColors())
+                }
+                if (rotation != 0) Text("  ruotato di $rotation°", color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.bodySmall)
+            }
+            if (cuts.isNotEmpty() || extras.isNotEmpty()) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    cuts.forEach { c ->
+                        InputChip(
+                            selected = false, onClick = { cuts = cuts - c },
+                            label = { Text("Tolto ${formatMs(c.startMs)}–${formatMs(c.endMs)}") },
+                            trailingIcon = { Icon(Icons.Filled.Close, "Rimetti il pezzo", Modifier.size(16.dp)) },
+                            colors = InputChipDefaults.inputChipColors(labelColor = Color.White, trailingIconColor = Color.White),
+                        )
+                    }
+                    extras.forEach { e ->
+                        InputChip(
+                            selected = false, onClick = { extras = extras - e },
+                            label = { Text("+ ${e.second}", maxLines = 1) },
+                            trailingIcon = { Icon(Icons.Filled.Close, "Non unire questo video", Modifier.size(16.dp)) },
+                            colors = InputChipDefaults.inputChipColors(labelColor = Color.White, trailingIconColor = Color.White),
+                        )
+                    }
+                }
             }
         }
     }
@@ -300,12 +433,24 @@ fun VideoEditorScreen(vm: GalleryViewModel, mediaId: Long, onClose: () -> Unit) 
         AlertDialog(
             onDismissRequest = { askExit = false },
             title = { Text("Uscire senza salvare?") },
-            text = { Text("Il taglio andrà perso. Il video originale resta comunque com'era.") },
+            text = { Text("Le modifiche andranno perse. Il video originale resta comunque com'era.") },
             confirmButton = { TextButton(onClick = { askExit = false; onClose() }) { Text("Esci") } },
             dismissButton = { TextButton(onClick = { askExit = false }) { Text("Continua") } },
         )
     }
 }
+
+@Composable
+private fun chipColors() = FilterChipDefaults.filterChipColors(
+    labelColor = Color.White, iconColor = Color.White, selectedLabelColor = Color.Black, selectedContainerColor = Color.White,
+)
+
+/** Il nome del file scelto, per mostrarlo nell'elenco dei video da unire. */
+private fun displayName(ctx: Context, uri: Uri): String = runCatching {
+    ctx.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+        if (c.moveToFirst()) c.getString(0) else null
+    }
+}.getOrNull() ?: "video"
 
 /** 75_300 ms -> "1:15,3" */
 internal fun formatMs(ms: Long): String {
