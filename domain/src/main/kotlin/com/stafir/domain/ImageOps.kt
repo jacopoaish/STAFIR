@@ -30,6 +30,10 @@ data class Adjustments(
     val sepia: Float = 0f,
     /** Correzione della sfocatura (0..1): ricostruisce i dettagli di foto sfocate o leggermente mosse. */
     val deblur: Float = 0f,
+    /** Correzione del mosso (0..1): sfocatura lungo una direzione (mano che trema, soggetto in movimento). */
+    val motion: Float = 0f,
+    /** Direzione del mosso in gradi (0 = orizzontale, 90 = verticale), usata solo se [motion] > 0. */
+    val motionAngle: Float = 0f,
 ) {
     val isIdentity: Boolean get() = this == Adjustments()
 
@@ -41,6 +45,8 @@ data class Adjustments(
         vignette = c(vignette + o.vignette), sharpness = c(sharpness + o.sharpness),
         mono = (mono + o.mono).coerceIn(0f, 1f), sepia = (sepia + o.sepia).coerceIn(0f, 1f),
         deblur = (deblur + o.deblur).coerceIn(0f, 1f),
+        motion = (motion + o.motion).coerceIn(0f, 1f),
+        motionAngle = if (o.motion > 0f) o.motionAngle else motionAngle,
     )
 
     /** Le stesse regolazioni più leggere o più forti (intensità di un filtro). */
@@ -48,6 +54,7 @@ data class Adjustments(
         exposure * k, brightness * k, contrast * k, highlights * k, shadows * k, saturation * k, vibrance * k,
         warmth * k, tint * k, fade * k, vignette * k, sharpness * k, (mono * k).coerceIn(0f, 1f), (sepia * k).coerceIn(0f, 1f),
         (deblur * k).coerceIn(0f, 1f),
+        (motion * k).coerceIn(0f, 1f), motionAngle,
     )
 
     private fun c(v: Float) = v.coerceIn(-1f, 1f)
@@ -131,8 +138,9 @@ object ImageOps {
     fun adjust(input: IntArray, w: Int, h: Int, a: Adjustments): IntArray {
         if (a.isIdentity) return input.copyOf()
         // la sfocatura si corregge per prima, sui dettagli originali
-        val src = if (a.deblur > 0f) deblur(input, w, h, a.deblur) else input
-        if (a.copy(deblur = 0f).isIdentity) return if (src === input) input.copyOf() else src
+        var src = if (a.motion > 0f) motionDeblur(input, w, h, a.motion, a.motionAngle) else input
+        if (a.deblur > 0f) src = deblur(src, w, h, a.deblur)
+        if (a.copy(deblur = 0f, motion = 0f, motionAngle = 0f).isIdentity) return if (src === input) input.copyOf() else src
         val out = IntArray(src.size)
         val expMul = 2f.pow(a.exposure * 1.5f)
         val gamma = 1f / (1f + a.brightness * 0.6f).coerceAtLeast(0.2f)
@@ -257,6 +265,81 @@ object ImageOps {
             out[i] = (p and -0x1000000) or (r shl 16) or (g shl 8) or b
         }
         return out
+    }
+
+    /**
+     * Correzione del mosso: la foto è "strisciata" lungo la direzione [angleDeg]
+     * (0° = orizzontale, 90° = verticale, 45° = in diagonale verso il basso a destra).
+     * Si ruota la foto in modo che il mosso diventi orizzontale, si applica Richardson-Lucy con una
+     * sfocatura a segmento (veloce) e si riporta indietro. [amount] 0..1 = lunghezza del mosso.
+     */
+    fun motionDeblur(src: IntArray, w: Int, h: Int, amount: Float, angleDeg: Float): IntArray {
+        if (amount <= 0f || w < 3 || h < 3) return src.copyOf()
+        val a = amount.coerceIn(0f, 1f)
+        val length = ((2f + 28f * a) * max(w, h) / 1440f).coerceAtLeast(2f)
+        val radius = max(1, Math.round(length / 2))
+        val iterations = 6 + (a * 8).toInt()
+        val n = w * h
+        val lum = FloatArray(n)
+        for (i in 0 until n) {
+            val p = src[i]
+            lum[i] = (((p shr 16) and 0xFF) * 0.299f + ((p shr 8) and 0xFF) * 0.587f + (p and 0xFF) * 0.114f) / 255f + 0.004f
+        }
+        val rad = Math.toRadians(angleDeg.toDouble())
+        val c = cos(rad).toFloat()
+        val s = sin(rad).toFloat()
+        // dimensioni della foto ruotata (riquadro che la contiene tutta)
+        val rw = (abs(w * c) + abs(h * s)).toInt() + 2
+        val rh = (abs(w * s) + abs(h * c)).toInt() + 2
+        val cxs = (w - 1) / 2f; val cys = (h - 1) / 2f
+        val cxr = (rw - 1) / 2f; val cyr = (rh - 1) / 2f
+        // nella foto ruotata, l'asse x corrisponde alla direzione (cos, sin) della foto originale
+        val obs = FloatArray(rw * rh)
+        parallelChunks(rh) { y0, y1 ->
+            for (y in y0 until y1) for (x in 0 until rw) {
+                val qx = x - cxr; val qy = y - cyr
+                obs[y * rw + x] = bilinear(lum, w, h, cxs + c * qx - s * qy, cys + s * qx + c * qy)
+            }
+        }
+        val est = obs.copyOf()
+        val ratio = FloatArray(obs.size)
+        val conv = FloatArray(obs.size)
+        val corr = FloatArray(obs.size)
+        repeat(iterations) {
+            boxLineF(est, conv, rw, rh, radius, horizontal = true)
+            parallelChunks(obs.size) { i0, i1 -> for (i in i0 until i1) ratio[i] = obs[i] / max(conv[i], 0.004f) }
+            boxLineF(ratio, corr, rw, rh, radius, horizontal = true)
+            parallelChunks(obs.size) { i0, i1 ->
+                for (i in i0 until i1) est[i] = (est[i] * corr[i].coerceIn(0.6f, 1.6f)).coerceIn(0f, 1.3f)
+            }
+        }
+        val out = IntArray(n)
+        parallelChunks(h) { y0, y1 ->
+            for (y in y0 until y1) for (x in 0 until w) {
+                val px = x - cxs; val py = y - cys
+                val v = bilinear(est, rw, rh, cxr + c * px + s * py, cyr - s * px + c * py)
+                val i = y * w + x
+                val p = src[i]
+                val delta = ((v - lum[i]) * 255f).coerceIn(-90f, 90f)
+                val r = (((p shr 16) and 0xFF) + delta).toInt().coerceIn(0, 255)
+                val g = (((p shr 8) and 0xFF) + delta).toInt().coerceIn(0, 255)
+                val b = ((p and 0xFF) + delta).toInt().coerceIn(0, 255)
+                out[i] = (p and -0x1000000) or (r shl 16) or (g shl 8) or b
+            }
+        }
+        return out
+    }
+
+    /** Valore interpolato in un punto qualunque (fuori dai bordi si usa il bordo più vicino). */
+    private fun bilinear(src: FloatArray, w: Int, h: Int, x: Float, y: Float): Float {
+        val fx = x.coerceIn(0f, (w - 1).toFloat())
+        val fy = y.coerceIn(0f, (h - 1).toFloat())
+        val x0 = fx.toInt(); val y0 = fy.toInt()
+        val x1 = min(x0 + 1, w - 1); val y1 = min(y0 + 1, h - 1)
+        val tx = fx - x0; val ty = fy - y0
+        val top = src[y0 * w + x0] * (1 - tx) + src[y0 * w + x1] * tx
+        val bottom = src[y1 * w + x0] * (1 - tx) + src[y1 * w + x1] * tx
+        return top * (1 - ty) + bottom * ty
     }
 
     /** Sfocatura gaussiana veloce su valori decimali (tre passaggi a box per direzione). */

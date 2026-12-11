@@ -179,4 +179,42 @@ class ImageOpsTest {
         assertEquals(90f, out.sum(), 0.5f)
         assertTrue(out[15 * w + 15] < 90f && out[15 * w + 17] > 0f)
     }
+
+    /** Mosso in diagonale: la correzione nella direzione giusta deve funzionare meglio di quella sbagliata. */
+    @Test fun motionDeblurFollowsDirection() {
+        val w = 480; val h = 480 // a 1/3 della scala dell'anteprima: mosso di intensità 1 = ~10 px
+        val sharp = IntArray(w * h) { i ->
+            val x = i % w; val y = i / w
+            if ((x / 40 + y / 40) % 2 == 0) rgb(50, 50, 50) else rgb(200, 200, 200) // scacchiera
+        }
+        // mosso lungo 45° (verso il basso a destra), segmento di 11 pixel
+        val a = Math.toRadians(45.0)
+        val blurred = IntArray(w * h) { i ->
+            val x = i % w; val y = i / w
+            var sum = 0
+            for (k in -5..5) {
+                val sx = (x + k * kotlin.math.cos(a)).roundToIntC(w)
+                val sy = (y + k * kotlin.math.sin(a)).roundToIntC(h)
+                sum += lum(sharp[sy * w + sx])
+            }
+            val v = sum / 11
+            rgb(v, v, v)
+        }
+        fun error(px: IntArray): Long {
+            var e = 0L
+            for (y in 60 until h - 60) for (x in 60 until w - 60) e += kotlin.math.abs(lum(px[y * w + x]) - lum(sharp[y * w + x]))
+            return e
+        }
+        val right = ImageOps.motionDeblur(blurred, w, h, 1f, 45f)
+        val wrong = ImageOps.motionDeblur(blurred, w, h, 1f, 135f)
+        assertTrue("giusta ${error(right)} < mossa ${error(blurred)}", error(right) < error(blurred) * 0.92)
+        assertTrue("giusta ${error(right)} < sbagliata ${error(wrong)}", error(right) < error(wrong))
+        val horizontal = ImageOps.motionDeblur(blurred, w, h, 1f, 0f)
+        assertTrue("giusta ${error(right)} < orizzontale ${error(horizontal)}", error(right) < error(horizontal))
+        // senza mosso non cambia nulla; tramite adjust si applica
+        assertTrue(ImageOps.motionDeblur(blurred, w, h, 0f, 45f).contentEquals(blurred))
+        assertTrue(ImageOps.adjust(blurred, w, h, Adjustments(motion = 1f, motionAngle = 45f)).contentEquals(right))
+    }
+
+    private fun Double.roundToIntC(max: Int) = Math.round(this).toInt().coerceIn(0, max - 1)
 }
