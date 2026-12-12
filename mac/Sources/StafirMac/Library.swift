@@ -92,8 +92,15 @@ final class LibraryScanner {
             if Self.imageExt.contains(ext) || Self.videoExt.contains(ext) { urls.append(u) }
         }
         var done = 0
-        for chunk in stride(from: 0, to: urls.count, by: 300).map({ Array(urls[$0..<min($0 + 300, urls.count)]) }) {
-            let items = chunk.compactMap { Self.item(forFile: $0) }
+        for chunk in stride(from: 0, to: urls.count, by: 600).map({ Array(urls[$0..<min($0 + 600, urls.count)]) }) {
+            // metadati letti in parallelo su tutti i core
+            var slots = [MediaItem?](repeating: nil, count: chunk.count)
+            let lock = NSLock()
+            DispatchQueue.concurrentPerform(iterations: chunk.count) { i in
+                let m = Self.item(forFile: chunk[i])
+                lock.lock(); slots[i] = m; lock.unlock()
+            }
+            let items = slots.compactMap { $0 }
             try store.db.transaction { for m in items { try store.upsert(m, scanId: scanId) } }
             done += chunk.count
             progress?(Progress(done: done, total: urls.count))
@@ -180,9 +187,13 @@ final class LibraryScanner {
         return info
     }
 
-    static func exifDate(_ s: String) -> Int64? {
+    private static let exifFormatter: DateFormatter = {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX"); f.timeZone = .current; f.dateFormat = "yyyy:MM:dd HH:mm:ss"
-        return f.date(from: s).map { Int64($0.timeIntervalSince1970 * 1000) }
+        return f
+    }()
+
+    static func exifDate(_ s: String) -> Int64? {
+        exifFormatter.date(from: s).map { Int64($0.timeIntervalSince1970 * 1000) }
     }
 }

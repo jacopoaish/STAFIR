@@ -23,6 +23,9 @@ public enum Source: String, CaseIterable, Sendable {
         case .other: return "Altro"
         }
     }
+
+    /** Nome nella lingua dell'interfaccia. */
+    public var localized: String { L(italian) }
 }
 
 /** Intervallo di date in millisecondi epoch: [fromMs, toMs). */
@@ -98,14 +101,14 @@ public struct SearchQuery: Equatable, Hashable, Sendable {
     /** Spiegazione leggibile di cosa è stato capito («Ho capito: …»). */
     public func explain() -> [String] {
         var out: [String] = []
-        if let v = commandVerb { out.append("⚙️ Comando: \(v)") }
-        switch mediaType { case .photos: out.append("Solo foto"); case .videos: out.append("Solo video"); case .any: break }
+        if let v = commandVerb { out.append("⚙️ " + L("Comando: %@", v)) }
+        switch mediaType { case .photos: out.append(L("Solo foto")); case .videos: out.append(L("Solo video")); case .any: break }
         people.forEach { out.append("👤 \($0.name)") }
-        concepts.forEach { out.append("\($0.emoji) \($0.italianName)".trimmingCharacters(in: .whitespaces)) }
-        places.forEach { out.append("📍 \($0.value)") }
+        concepts.forEach { out.append("\($0.emoji) \($0.name)".trimmingCharacters(in: .whitespaces)) }
+        places.forEach { out.append("📍 " + ItalianNames.display($0.value)) }
         if let d = dateRange { out.append("📅 \(d.label)") }
-        Source.allCases.filter { sources.contains($0) }.forEach { out.append("Da \($0.italian)") }
-        if favoritesOnly { out.append("★ Preferiti") }
+        Source.allCases.filter { sources.contains($0) }.forEach { out.append(L("Da %@", $0.localized)) }
+        if favoritesOnly { out.append("★ " + L("Preferiti")) }
         freeText.forEach { out.append("\"\($0)\"") }
         return out
     }

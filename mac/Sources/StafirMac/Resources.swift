@@ -20,10 +20,10 @@ enum AppPaths {
 
 enum Fmt {
     static let monthFormatter: DateFormatter = {
-        let f = DateFormatter(); f.locale = Locale(identifier: "it_IT"); f.dateFormat = "LLLL yyyy"; return f
+        let f = DateFormatter(); f.locale = Lang.current.locale; f.dateFormat = "LLLL yyyy"; return f
     }()
     static let dayFormatter: DateFormatter = {
-        let f = DateFormatter(); f.locale = Locale(identifier: "it_IT"); f.dateStyle = .full; f.timeStyle = .short; return f
+        let f = DateFormatter(); f.locale = Lang.current.locale; f.dateStyle = .full; f.timeStyle = .short; return f
     }()
 
     /** "2024-08" → "Agosto 2024" */
@@ -32,7 +32,7 @@ enum Fmt {
         guard p.count == 2, let y = Int(p[0]), let m = Int(p[1]) else { return key }
         var c = DateComponents(); c.year = y; c.month = m; c.day = 1
         guard let d = Calendar.current.date(from: c) else { return key }
-        return monthFormatter.string(from: d).capitalized(with: Locale(identifier: "it_IT"))
+        return monthFormatter.string(from: d).capitalized(with: Lang.current.locale)
     }
 
     static func date(_ ms: Int64) -> String { dayFormatter.string(from: Date(timeIntervalSince1970: Double(ms) / 1000)) }
@@ -42,5 +42,5 @@ enum Fmt {
         return s >= 3600 ? String(format: "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60) : String(format: "%d:%02d", s / 60, s % 60)
     }
 
-    static func count(_ n: Int, _ one: String, _ many: String) -> String { n == 1 ? "1 \(one)" : "\(n.formatted()) \(many)" }
+    static func count(_ n: Int, _ one: String, _ many: String) -> String { n == 1 ? "1 \(L(one))" : "\(n.formatted()) \(L(many))" }
 }

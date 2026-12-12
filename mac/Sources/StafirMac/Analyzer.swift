@@ -12,6 +12,8 @@ import StafirStore
  */
 final class Analyzer: @unchecked Sendable {
     static let version = 1
+    /** Quante foto analizzare insieme: Vision e Core ML usano Neural Engine e GPU, la CPU prepara le immagini. */
+    static let parallelism = min(max(2, ProcessInfo.processInfo.activeProcessorCount - 2), 8)
     static let workSize = 1024
     static let faceSize = 160
     static let faceMargin: CGFloat = 1.25

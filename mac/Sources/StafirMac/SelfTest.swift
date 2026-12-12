@@ -61,7 +61,7 @@ enum SelfTest {
         var outputs = [Analyzer.Output?](repeating: nil, count: pending.count)
         let lock = NSLock()
         DispatchQueue.concurrentPerform(iterations: pending.count) { i in
-            let img = ImageLoader.shared.image(pending[i], maxPixel: Analyzer.workSize)
+            let img = ImageLoader.shared.analysisImage(pending[i])
             let o = analyzer.analyze(pending[i], image: img)
             lock.lock(); outputs[i] = o; lock.unlock()
         }
@@ -117,6 +117,16 @@ enum SelfTest {
         expect("estate 2023", contains: ["IMG_20230815_101500.jpg", "VID_20230815_102000.mp4"], exactly: true)
         expect("cibo", contains: ["IMG-20240110-WA0003.jpg"])
         expect("foto a Barcellona", contains: ["IMG_20191020_210000.jpg"], exactly: true)
+        // Ricerca in inglese
+        expect("dogs", contains: ["IMG_20240502_173000.jpg", "IMG_20240610_120000.jpg"])
+        expect("dogs in Rome", contains: ["IMG_20240502_173000.jpg"], excludes: ["IMG_20240610_120000.jpg"])
+        expect("beach", contains: ["IMG_20230815_101500.jpg"])
+        expect("videos", contains: ["VID_20230815_102000.mp4"], exactly: true)
+        expect("Sicily", contains: ["IMG_20230815_101500.jpg", "VID_20230815_102000.mp4"])
+        expect("receipts", contains: ["IMG_20240412_213500.jpg"])
+        expect("whatsapp photos", contains: ["IMG-20240110-WA0003.jpg"], exactly: true)
+        expect("summer 2023", contains: ["IMG_20230815_101500.jpg", "VID_20230815_102000.mp4"], exactly: true)
+        expect("photos in Barcelona", contains: ["IMG_20191020_210000.jpg"], exactly: true)
         t = CFAbsoluteTimeGetCurrent()
         for _ in 0..<50 { _ = try store.search(parser.parse("cani al mare l'estate scorsa a Roma")) }
         note("Frase capita e cercata in \(String(format: "%.2f", Double(ms(since: t)) / 50)) ms")
@@ -141,6 +151,8 @@ enum SelfTest {
             let found = try store.search(p2.parse("foto con Teddy"))
             let r = Set(found.map(\.name))
             ok(r == files(1...4), "Ricerca «foto con Teddy»: \(r.count) risultati (attesi 4)")
+            let rEn = Set(try store.search(p2.parse("photos with Teddy")).map(\.name))
+            ok(rEn == files(1...4), "Ricerca «photos with Teddy»: \(rEn.count) risultati (attesi 4)")
         } else { ok(false, "Ricerca per nome: gruppo di Roosevelt non trovato") }
 
         // 6) Comandi e album
@@ -158,9 +170,54 @@ enum SelfTest {
         let trash = CommandParser.parse("sposta nel cestino gli screenshot")
         ok(trash?.action == .trash, "Comando capito: \(trash?.title ?? "—")")
 
+        let en = CommandParser.parse("create an album called Dogs with the dog photos")
+        ok(en?.action == .createAlbum && en?.target == "Dogs" && ((try? store.ids(parser.parse(en?.query ?? "")).count) ?? 0) >= 2,
+           "Command understood: \(en?.target ?? "—") ← «\(en?.query ?? "")»")
+        let enTrash = CommandParser.parse("move the screenshots to the trash")
+        ok(enTrash?.action == .trash, "Command understood: move to trash")
+
+        // 7) Velocità
+        let speed = SpeedTest.run(store: store, analyzer: analyzer, screenPixel: 2880)
+        ok(speed.count >= 6, "Misura della velocità completata")
+        speed.forEach { note("⚡️ " + $0) }
+        try bigLibrary(out)
+
         write(out)
         print(failures == 0 ? "TUTTO OK" : "\(failures) CONTROLLI FALLITI")
         return failures == 0 ? 0 : 1
+    }
+
+    /** Libreria finta da 100.000 elementi: ricerca e divisione per mese devono restare istantanee. */
+    static func bigLibrary(_ out: URL) throws {
+        let url = out.appendingPathComponent("grande.sqlite")
+        for ext in ["", "-wal", "-shm"] { try? FileManager.default.removeItem(atPath: url.path + ext) }
+        let s = try Store(path: url.path)
+        var t = CFAbsoluteTimeGetCurrent()
+        let n = 100_000
+        let start = Int64(Date().timeIntervalSince1970 * 1000)
+        let labels = ["dog", "beach", "food", "cat", "document", "mountain", "car", "flower"]
+        try s.db.transaction {
+            for i in 0..<n {
+                let id: Int64
+                if case .inserted(let x) = try s.upsert(MediaItem(key: "file:/finto/\(i).jpg", name: "IMG_\(i).jpg", isVideo: i % 25 == 0,
+                                                                dateTaken: start - Int64(i) * 3_600_000, source: i % 7 == 0 ? .whatsapp : .camera)) { id = x } else { continue }
+                try s.db.run("INSERT INTO media_label (mediaId, label, confidence) VALUES (?,?,0.9)", [.int(id), .text(labels[i % labels.count])])
+                try s.db.run("UPDATE media SET analysisVersion = 1 WHERE id = ?", [.int(id)])
+            }
+        }
+        note("Libreria finta: \(n.formatted()) elementi creati in \(ms(since: t)) ms")
+        let parser = try s.parser()
+        t = CFAbsoluteTimeGetCurrent()
+        let all = try s.search(SearchQuery())
+        let groups = AppModel.group(all)
+        let allMs = ms(since: t)
+        ok(all.count == n && allMs < 1500, "100.000 elementi letti e divisi in \(groups.count) mesi in \(allMs) ms")
+        for phrase in ["cani", "foto di whatsapp", "video dell'anno scorso", "cani al mare"] {
+            t = CFAbsoluteTimeGetCurrent()
+            let r = try s.search(parser.parse(phrase))
+            let m = ms(since: t)
+            ok(m < 400, "Su 100.000 elementi «\(phrase)»: \(r.count.formatted()) risultati in \(m) ms")
+        }
     }
 
     static func write(_ out: URL) {
@@ -181,19 +238,22 @@ enum UIShots {
         try? await Task.sleep(nanoseconds: 3_000_000_000)
         NSApp.activate(ignoringOtherApps: true)
         _ = window()
+        let en = Lang.current == .en
+        func q(_ it: String, _ english: String) -> String { en ? english : it }
         await shot("01-libreria", wait: 4)
-        await search(m, "cani", "02-cerca-cani")
-        await search(m, "scontrini", "03-cerca-scontrini")
-        await search(m, "estate 2023", "04-cerca-estate-2023")
+        await search(m, q("cani", "dogs"), "02-cerca-cani")
+        await search(m, q("scontrini", "receipts"), "03-cerca-scontrini")
+        await search(m, q("estate 2023", "summer 2023"), "04-cerca-estate-2023")
         m.searchText = ""; m.sidebar = .people
         await shot("05-persone")
         m.sidebar = .places
         await shot("06-luoghi")
-        m.sidebar = .library; m.refresh()
+        m.sidebar = .library
+        await m.refresh().value
         if let i = m.items.firstIndex(where: { $0.name == "IMG_20240412_213500.jpg" }) { m.viewerIndex = i }
         await shot("07-visualizzatore", wait: 3)
         m.viewerIndex = nil
-        await search(m, "crea l'album Mare con le foto della spiaggia", "08-comando")
+        await search(m, q("crea l'album Mare con le foto della spiaggia", "create an album called Sea with beach photos"), "08-comando")
         m.runPending()
         await shot("09-album-creato", wait: 2)
         m.sidebar = .albums
@@ -238,7 +298,7 @@ enum UIShots {
         guard let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }
         view.cacheDisplay(in: view.bounds, to: rep)
         try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
-        try? rep.representation(using: .png, properties: [:])?.write(to: out.appendingPathComponent(name + ".png"))
+        try? rep.representation(using: .png, properties: [:])?.write(to: out.appendingPathComponent((Lang.current == .en ? "en-" : "") + name + ".png"))
         print("schermata \(name)")
     }
 }

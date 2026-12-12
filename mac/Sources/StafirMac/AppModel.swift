@@ -35,6 +35,8 @@ struct PendingCommand: Identifiable {
 @MainActor
 final class AppModel: ObservableObject {
     let store: Store
+    /** Seconda connessione solo per leggere: le ricerche non aspettano mai l'analisi che scrive (SQLite in WAL). */
+    let reader: Store
     let analyzer: Analyzer
     let scanner: LibraryScanner
 
@@ -50,6 +52,13 @@ final class AppModel: ObservableObject {
     @Published var pending: PendingCommand? = nil
     @Published var message: String? = nil
     @Published var searchMs: Double = 0
+    /** Cresce a ogni nuovo risultato: la griglia si ricarica solo allora. */
+    @Published private(set) var itemsVersion = 0
+    var scrollToTop = false
+    private var generation = 0
+    @Published var editing: MediaItem? = nil
+    @Published var speedLines: [String] = []
+    @Published var speedRunning: String? = nil
 
     // Raccolte
     @Published private(set) var people: [Person] = []
@@ -72,8 +81,9 @@ final class AppModel: ObservableObject {
     private var analysisTask: Task<Void, Never>? = nil
     private var searchTask: Task<Void, Never>? = nil
 
-    init(store: Store, analyzer: Analyzer) {
+    init(store: Store, reader: Store? = nil, analyzer: Analyzer) {
         self.store = store
+        self.reader = reader ?? store
         self.analyzer = analyzer
         self.scanner = LibraryScanner(store: store)
         self.parser = (try? store.parser(aliases: [:])) ?? ItalianQueryParser()
@@ -96,7 +106,7 @@ final class AppModel: ObservableObject {
         case .screenshots: q.sources = [.screenshot]
         case .album(let id): q.albumId = id
         case .person(let id):
-            let name = people.first { $0.id == id }?.displayName ?? "Persona"
+            let name = people.first { $0.id == id }?.displayName ?? L("Persona")
             q.people = [PersonFilter(id, name)]
         default: break
         }
@@ -128,7 +138,12 @@ final class AppModel: ObservableObject {
         }
     }
 
-    func refresh() {
+    /**
+     Esegue la ricerca fuori dal thread principale (l'interfaccia non si blocca mai) e pubblica il risultato.
+     Le ricerche superate da una più recente vengono scartate.
+     */
+    @discardableResult
+    func refresh() -> Task<Void, Never> {
         let t0 = CFAbsoluteTimeGetCurrent()
         let text = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         var q = baseQuery
@@ -139,41 +154,66 @@ final class AppModel: ObservableObject {
             q = q.merged(with: parsed)
         }
         query = q
-        let list = (try? store.search(q)) ?? []
-        items = list
-        sections = Self.group(list)
-        total = (try? store.totalCount()) ?? 0
-        selection = selection.filter { id in list.contains { $0.id == id } }
-        if let c = command {
-            pending = PendingCommand(command: c, query: q, count: list.count)
-        } else if pending != nil {
-            pending = nil
+        generation += 1
+        let gen = generation
+        let store = self.reader
+        return Task { [weak self] in
+            let (list, sections, total) = await Task.detached(priority: .userInitiated) { () -> ([MediaItem], [MonthSection], Int) in
+                let list = (try? store.search(q)) ?? []
+                return (list, AppModel.group(list), (try? store.totalCount()) ?? 0)
+            }.value
+            guard let self, gen == self.generation else { return }
+            let changedQuery = self.items.first?.id != list.first?.id || self.items.count != list.count
+            self.items = list
+            self.sections = sections
+            self.total = total
+            let present = Set(list.map(\.id))
+            if !self.selection.isSubset(of: present) { self.selection = self.selection.intersection(present) }
+            if changedQuery { self.scrollToTop = true }
+            self.itemsVersion += 1
+            if let c = command {
+                self.pending = PendingCommand(command: c, query: q, count: list.count)
+            } else if self.pending != nil {
+                self.pending = nil
+            }
+            self.searchMs = (CFAbsoluteTimeGetCurrent() - t0) * 1000
         }
-        searchMs = (CFAbsoluteTimeGetCurrent() - t0) * 1000
     }
 
-    static func group(_ list: [MediaItem]) -> [MonthSection] {
+    /** Divide per mese. Il calendario si consulta solo al cambio di mese, non per ogni foto. */
+    nonisolated static func group(_ list: [MediaItem]) -> [MonthSection] {
         var out: [MonthSection] = []
         let cal = Calendar.current
-        var currentKey = ""
+        var lo: Int64 = .max, hi: Int64 = .min
         for m in list {
-            let d = cal.dateComponents([.year, .month], from: Date(timeIntervalSince1970: Double(m.dateTaken) / 1000))
-            let key = String(format: "%04d-%02d", d.year ?? 0, d.month ?? 0)
-            if key != currentKey {
-                out.append(MonthSection(id: key, title: Fmt.month(key), items: []))
-                currentKey = key
+            if m.dateTaken < lo || m.dateTaken >= hi {
+                let date = Date(timeIntervalSince1970: Double(m.dateTaken) / 1000)
+                let d = cal.dateComponents([.year, .month], from: date)
+                let start = cal.date(from: d) ?? date
+                let end = cal.date(byAdding: .month, value: 1, to: start) ?? date
+                lo = Int64(start.timeIntervalSince1970 * 1000); hi = Int64(end.timeIntervalSince1970 * 1000)
+                let key = String(format: "%04d-%02d", d.year ?? 0, d.month ?? 0)
+                if out.last?.id != key { out.append(MonthSection(id: key, title: Fmt.month(key), items: [])) }
             }
             out[out.count - 1].items.append(m)
         }
         return out
     }
 
+    /** Persone, album e luoghi: letti in sottofondo. */
     func reloadCollections() {
-        people = (try? store.people(minMedia: 2)) ?? []
-        albums = (try? store.albums()) ?? []
-        places = ((try? store.placeCounts()) ?? []).map { PlaceCount(city: $0.city, country: $0.country, count: $0.count, coverId: $0.coverId) }
-        pendingAnalysis = (try? store.pendingCount(version: Analyzer.version)) ?? 0
-        total = (try? store.totalCount()) ?? 0
+        let store = self.reader
+        Task { [weak self] in
+            let r = await Task.detached(priority: .userInitiated) { () -> ([Person], [Album], [PlaceCount], Int, Int) in
+                ((try? store.people(minMedia: 2)) ?? [],
+                 (try? store.albums()) ?? [],
+                 ((try? store.placeCounts()) ?? []).map { PlaceCount(city: $0.city, country: $0.country, count: $0.count, coverId: $0.coverId) },
+                 (try? store.pendingCount(version: Analyzer.version)) ?? 0,
+                 (try? store.totalCount()) ?? 0)
+            }.value
+            guard let self else { return }
+            self.people = r.0; self.albums = r.1; self.places = r.2; self.pendingAnalysis = r.3; self.total = r.4
+        }
     }
 
     func filterPlace(_ city: String) {
@@ -208,18 +248,18 @@ final class AppModel: ObservableObject {
         guard scanning == nil else { return }
         let photos = usePhotos
         let folders = self.folders
-        scanning = "Lettura della libreria…"
+        scanning = L("Lettura della libreria…")
         Task.detached(priority: .utility) { [scanner] in
             if photos {
                 if !LibraryScanner.photosAuthorized { _ = await LibraryScanner.requestPhotos() }
                 _ = try? scanner.scanPhotos { p in
-                    Task { @MainActor in self.scanning = "Libreria Foto: \(p.done.formatted()) di \(p.total.formatted())" }
+                    Task { @MainActor in self.scanning = L("Libreria Foto: %@ di %@", p.done.formatted(), p.total.formatted()) }
                 }
             }
             for f in folders {
                 let name = (f as NSString).lastPathComponent
                 _ = try? scanner.scanFolder(URL(fileURLWithPath: f)) { p in
-                    Task { @MainActor in self.scanning = "Cartella «\(name)»: \(p.done.formatted()) di \(p.total.formatted())" }
+                    Task { @MainActor in self.scanning = L("Cartella «%@»: %@ di %@", name, p.done.formatted(), p.total.formatted()) }
                 }
             }
             await MainActor.run {
@@ -236,8 +276,8 @@ final class AppModel: ObservableObject {
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = true
-        panel.prompt = "Aggiungi"
-        panel.message = "Scegli le cartelle con foto e video da tenere in ordine"
+        panel.prompt = L("Aggiungi")
+        panel.message = L("Scegli le cartelle con foto e video da tenere in ordine")
         if panel.runModal() == .OK {
             for u in panel.urls where !folders.contains(u.path) { folders.append(u.path) }
             scanAll()
@@ -268,22 +308,22 @@ final class AppModel: ObservableObject {
         while !Task.isCancelled {
             let (paused, battery) = await MainActor.run { (self.analysisPaused, self.analyzeOnBattery) }
             if paused || (!battery && !Power.onAC) {
-                await MainActor.run { self.analysisStatus = paused ? "In pausa" : "In attesa della corrente (si riprende quando colleghi il Mac)" }
+                await MainActor.run { self.analysisStatus = paused ? L("In pausa") : "In attesa della corrente (si riprende quando colleghi il Mac)" }
                 try? await Task.sleep(nanoseconds: 5_000_000_000)
                 continue
             }
-            guard let batch = try? store.pendingAnalysis(version: Analyzer.version, limit: 48), !batch.isEmpty else { break }
+            guard let batch = try? store.pendingAnalysis(version: Analyzer.version, limit: 96), !batch.isEmpty else { break }
             let t0 = CFAbsoluteTimeGetCurrent()
             // Più foto in parallelo: Vision usa il Neural Engine e la GPU, la CPU prepara le immagini.
             let results = await withTaskGroup(of: (MediaItem, Analyzer.Output?).self) { group -> [(MediaItem, Analyzer.Output?)] in
                 var out: [(MediaItem, Analyzer.Output?)] = []
                 var it = batch.makeIterator()
-                for _ in 0..<min(6, batch.count) {
-                    if let m = it.next() { group.addTask { (m, analyzer.analyze(m, image: ImageLoader.shared.image(m, maxPixel: Analyzer.workSize))) } }
+                for _ in 0..<min(Analyzer.parallelism, batch.count) {
+                    if let m = it.next() { group.addTask { (m, analyzer.analyze(m, image: ImageLoader.shared.analysisImage(m))) } }
                 }
                 while let r = await group.next() {
                     out.append(r)
-                    if let m = it.next() { group.addTask { (m, analyzer.analyze(m, image: ImageLoader.shared.image(m, maxPixel: Analyzer.workSize))) } }
+                    if let m = it.next() { group.addTask { (m, analyzer.analyze(m, image: ImageLoader.shared.analysisImage(m))) } }
                 }
                 return out
             }
@@ -298,17 +338,35 @@ final class AppModel: ObservableObject {
                 self.analyzedThisSession += results.count
                 self.lastSpeed = Double(results.count) / max(dt, 0.001)
                 self.pendingAnalysis = left
-                self.analysisStatus = "Analisi: ne mancano \(left.formatted()) (\(Int(self.lastSpeed.rounded())) foto al secondo)"
+                self.analysisStatus = L("Analisi: ne mancano %@ (%@ foto al secondo)", left.formatted(), "\(Int(self.lastSpeed.rounded()))")
             }
         }
         _ = try? store.clusterFaces()
         await MainActor.run {
-            self.analysisStatus = self.pendingAnalysis == 0 ? "Tutto analizzato" : self.analysisStatus
+            self.analysisStatus = self.pendingAnalysis == 0 ? L("Tutto analizzato") : self.analysisStatus
             self.rebuildParser()
             self.reloadCollections()
             self.refresh()
         }
     }
+
+    // MARK: Misura della velocità
+
+    func runSpeedTest() {
+        guard speedRunning == nil else { return }
+        speedRunning = L("Misura in corso…")
+        speedLines = []
+        let store = self.reader, analyzer = self.analyzer, px = ViewerView.screenPixel
+        Task.detached(priority: .userInitiated) {
+            let lines = SpeedTest.run(store: store, analyzer: analyzer, screenPixel: px) { p in
+                Task { @MainActor in self.speedRunning = p }
+            }
+            await MainActor.run { self.speedLines = lines; self.speedRunning = nil }
+        }
+    }
+
+    /** Apre il fotoritocco (foto) o il montaggio (video). */
+    func edit(_ m: MediaItem) { viewerIndex = nil; editing = m }
 
     // MARK: Persone e album
 
@@ -331,7 +389,7 @@ final class AppModel: ObservableObject {
 
     func addSelection(toAlbum id: Int64) {
         let n = (try? store.addToAlbum(id, Array(selection))) ?? 0
-        message = "\(Fmt.count(n, "elemento aggiunto", "elementi aggiunti")) all'album"
+        message = L("%@ all'album", Fmt.count(n, "elemento aggiunto", "elementi aggiunti"))
         reloadCollections()
     }
 

@@ -68,7 +68,7 @@ public struct Person: Equatable, Hashable, Sendable, Identifiable {
     public var coverFaceId: Int64?
     public var coverMediaId: Int64?
     public var coverBox: [Double]
-    public var displayName: String { name ?? "Persona senza nome" }
+    public var displayName: String { name ?? L("Persona senza nome") }
 }
 
 public struct Album: Equatable, Hashable, Sendable, Identifiable {

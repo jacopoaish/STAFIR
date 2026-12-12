@@ -1,7 +1,7 @@
 import Foundation
 
 /** Le azioni che Stafir sa eseguire da una frase. */
-public enum Action: String, Sendable {
+public enum Action: String, Sendable, CaseIterable {
     case createAlbum, addToAlbum, moveToFolder, trash, share, favorite, unfavorite
 
     public var italian: String {
@@ -23,25 +23,36 @@ public struct ActionCommand: Equatable, Sendable {
     public var target: String?
     public var query: String
     public init(_ action: Action, _ target: String?, _ query: String) { self.action = action; self.target = target; self.query = query }
-    public var title: String { target.map { "\(action.italian) «\($0)»" } ?? action.italian }
+    public var title: String { target.map { "\(L(action.italian)) «\($0)»" } ?? L(action.italian) }
 }
 
 /** Riconosce i comandi nelle frasi: «crea un album Canada con le foto in Canada», «elimina gli screenshot del 2021»… */
 public enum CommandParser {
-    static let create: Set<String> = ["crea", "creami", "fai", "fammi", "componi", "nuovo", "prepara"]
-    static let put: Set<String> = ["aggiungi", "metti", "inserisci", "sposta", "spostami", "salva"]
-    static let trashVerbs: Set<String> = ["elimina", "cancella", "cestina", "butta", "rimuovi"]
-    static let shareVerbs: Set<String> = ["condividi", "manda", "invia", "inviami", "mandami"]
-    static let removeVerbs: Set<String> = ["togli", "leva", "rimuovi"]
-    static let polite: Set<String> = ["per", "favore", "puoi", "potresti", "mi", "ora", "adesso", "dai"]
-    static let nameEnd: Set<String> = ["con", "che", "usando", "contenente", "dove", "per", "e", "mettendo", "mettendoci", "dentro"]
-    static let nameIntro: Set<String> = ["chiamato", "chiamata", "nominato", "nominata", "intitolato", "intitolata", "di", "nome", "dal", "col", "il"]
-    static let leadFiller: Set<String> = ["un", "uno", "una", "l", "il", "lo", "la", "nuovo", "nuova", "con", "che", "contenente", "usando", "dentro", "mettendo", "mettendoci", "e", "tutte", "tutti"]
-    static let trailFiller: Set<String> = ["nell", "nella", "nel", "nello", "nei", "nelle", "in", "all", "alla", "al", "allo", "ai", "alle", "a", "dentro", "l", "un", "una", "e"]
+    // Italiano e inglese
+    static let create: Set<String> = ["crea", "creami", "fai", "fammi", "componi", "nuovo", "prepara",
+                                      "create", "make", "new", "build", "start"]
+    static let put: Set<String> = ["aggiungi", "metti", "inserisci", "sposta", "spostami", "salva",
+                                   "add", "put", "move", "insert", "save", "place"]
+    static let trashVerbs: Set<String> = ["elimina", "cancella", "cestina", "butta", "rimuovi",
+                                          "delete", "trash", "erase", "bin", "remove"]
+    static let shareVerbs: Set<String> = ["condividi", "manda", "invia", "inviami", "mandami", "share", "send"]
+    static let removeVerbs: Set<String> = ["togli", "leva", "rimuovi", "remove", "take"]
+    static let favoriteVerbs: Set<String> = ["favorite", "favourite", "star", "heart"]
+    static let unfavoriteVerbs: Set<String> = ["unfavorite", "unfavourite", "unstar"]
+    static let polite: Set<String> = ["per", "favore", "puoi", "potresti", "mi", "ora", "adesso", "dai",
+                                      "please", "can", "could", "would", "you", "now", "just", "pls"]
+    static let nameEnd: Set<String> = ["con", "che", "usando", "contenente", "dove", "per", "e", "mettendo", "mettendoci", "dentro",
+                                       "with", "containing", "using", "of", "from", "that", "where", "and", "for", "including"]
+    static let nameIntro: Set<String> = ["chiamato", "chiamata", "nominato", "nominata", "intitolato", "intitolata", "di", "nome", "dal", "col", "il",
+                                         "called", "named", "titled", "the"]
+    static let leadFiller: Set<String> = ["un", "uno", "una", "l", "il", "lo", "la", "nuovo", "nuova", "con", "che", "contenente", "usando", "dentro", "mettendo", "mettendoci", "e", "tutte", "tutti",
+                                          "a", "an", "the", "new", "with", "containing", "using", "and", "all", "of", "my", "out"]
+    static let trailFiller: Set<String> = ["nell", "nella", "nel", "nello", "nei", "nelle", "in", "all", "alla", "al", "allo", "ai", "alle", "a", "dentro", "l", "un", "una", "e",
+                                           "into", "to", "the", "an", "and", "my", "as", "from", "out", "of"]
 
     static let wordRe = try! NSRegularExpression(pattern: "[\\p{L}\\p{N}]+|«[^»]*»|\"[^\"]*\"|“[^”]*”")
-    static let favoritesRe = try! NSRegularExpression(pattern: "\\b(?:(?:a|ai|nei|tra|fra|dai|dei|nelle|alle|dalle|in)\\s+(?:i\\s+|le\\s+)?)?(?:preferiti|preferite|preferito|preferita)\\b", options: .caseInsensitive)
-    static let trashRe = try! NSRegularExpression(pattern: "\\b(?:nel|nella|in|al)\\s+cestino\\b", options: .caseInsensitive)
+    static let favoritesRe = try! NSRegularExpression(pattern: "\\b(?:(?:a|ai|nei|tra|fra|dai|dei|nelle|alle|dalle|in|to|from|into|as|among)\\s+(?:i\\s+|le\\s+|my\\s+|the\\s+|a\\s+)?)?(?:preferiti|preferite|preferito|preferita|favorites|favourites|favorite|favourite)\\b", options: .caseInsensitive)
+    static let trashRe = try! NSRegularExpression(pattern: "\\b(?:nel|nella|in|al|to|into)\\s+(?:the\\s+)?(?:cestino|trash|bin|recycle bin)\\b", options: .caseInsensitive)
     static let spaces = try! NSRegularExpression(pattern: "\\s+")
     static let firstWord = try! NSRegularExpression(pattern: "^([\\p{L}]+)'?\\s*")
     static let lastWord = try! NSRegularExpression(pattern: "\\s*\\b([\\p{L}]+)'?$")
@@ -60,7 +71,7 @@ public enum CommandParser {
         let verb = words[v].lower
         let afterVerb = v + 1
         let albumAt = words.firstIndex { $0.lower == "album" }
-        let folderAt = words.firstIndex { $0.lower == "cartella" }
+        let folderAt = words.firstIndex { $0.lower == "cartella" || $0.lower == "folder" }
         let hasFavorites = favoritesRe.firstMatch(in: text, range: NSRange(location: 0, length: ns.length)) != nil
 
         if create.contains(verb), let a = albumAt {
@@ -75,13 +86,15 @@ public enum CommandParser {
             let (name, end) = nameAfter(words, f)
             return ActionCommand(.moveToFolder, name, remove(ns, words, [0..<afterVerb, f..<end]))
         }
+        if unfavoriteVerbs.contains(verb) { return ActionCommand(.unfavorite, nil, replacing(favoritesRe, in: remove(ns, words, [0..<afterVerb]))) }
+        if favoriteVerbs.contains(verb) && !hasFavorites { return ActionCommand(.favorite, nil, remove(ns, words, [0..<afterVerb])) }
         if removeVerbs.contains(verb) && hasFavorites {
             return ActionCommand(.unfavorite, nil, replacing(favoritesRe, in: remove(ns, words, [0..<afterVerb])))
         }
-        if put.contains(verb) && hasFavorites {
+        if (put.contains(verb) || favoriteVerbs.contains(verb)) && hasFavorites {
             return ActionCommand(.favorite, nil, replacing(favoritesRe, in: remove(ns, words, [0..<afterVerb])))
         }
-        if trashVerbs.contains(verb) || (put.contains(verb) && words.contains { $0.lower == "cestino" }) {
+        if trashVerbs.contains(verb) || (put.contains(verb) && words.contains { ["cestino", "trash", "bin"].contains($0.lower) }) {
             return ActionCommand(.trash, nil, replacing(trashRe, in: remove(ns, words, [0..<afterVerb])))
         }
         if shareVerbs.contains(verb) { return ActionCommand(.share, nil, remove(ns, words, [0..<afterVerb])) }

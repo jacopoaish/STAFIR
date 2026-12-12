@@ -19,7 +19,7 @@ struct ContentView: View {
             }
             .overlay(alignment: .bottom) { Toast() }
         }
-        .searchable(text: $model.searchText, placement: .toolbar, prompt: "Cerca o chiedi: «cani al mare l'estate scorsa»")
+        .searchable(text: $model.searchText, placement: .toolbar, prompt: L("Cerca o chiedi: «cani al mare l'estate scorsa»"))
         .onChange(of: model.searchText) { _, _ in
             if !model.showsGrid && !model.searchText.isEmpty { model.sidebar = .library }
             model.searchChanged()
@@ -31,7 +31,7 @@ struct ContentView: View {
                     ProgressView().controlSize(.small).help(model.scanning ?? model.analysisStatus)
                 }
                 if model.showsGrid {
-                    Slider(value: $model.thumbSize, in: 80...320).frame(width: 110).help("Dimensione delle anteprime")
+                    Slider(value: $model.thumbSize, in: 80...320).frame(width: 110).help(L("Dimensione delle anteprime"))
                 }
             }
         }
@@ -51,21 +51,21 @@ struct ContentView: View {
 
     var title: String {
         switch model.sidebar {
-        case .library: return "Libreria"
-        case .favorites: return "Preferiti"
-        case .videos: return "Video"
-        case .screenshots: return "Screenshot"
-        case .people: return "Persone"
-        case .places: return "Luoghi"
-        case .albums: return "Album"
-        case .album(let id): return model.albums.first { $0.id == id }?.name ?? "Album"
-        case .person(let id): return model.people.first { $0.id == id }?.displayName ?? "Persona"
-        case .settings: return "Impostazioni"
+        case .library: return L("Libreria")
+        case .favorites: return L("Preferiti")
+        case .videos: return L("Video")
+        case .screenshots: return L("Screenshot")
+        case .people: return L("Persone")
+        case .places: return L("Luoghi")
+        case .albums: return L("Album")
+        case .album(let id): return model.albums.first { $0.id == id }?.name ?? L("Album")
+        case .person(let id): return model.people.first { $0.id == id }?.displayName ?? L("Persona")
+        case .settings: return L("Impostazioni")
         }
     }
 
     var subtitle: String {
-        if !model.selection.isEmpty { return "\(Fmt.count(model.selection.count, "selezionato", "selezionati"))" }
+        if !model.selection.isEmpty { return Fmt.count(model.selection.count, "selezionato", "selezionati") }
         if model.showsGrid { return Fmt.count(model.items.count, "elemento", "elementi") }
         return ""
     }
@@ -76,21 +76,21 @@ struct Sidebar: View {
     var body: some View {
         List(selection: Binding(get: { model.sidebar }, set: { if let v = $0 { model.sidebar = v } })) {
             Section("Stafir") {
-                Label("Libreria", systemImage: "photo.on.rectangle").tag(SidebarItem.library)
-                Label("Preferiti", systemImage: "heart").tag(SidebarItem.favorites)
-                Label("Video", systemImage: "video").tag(SidebarItem.videos)
-                Label("Screenshot", systemImage: "camera.viewfinder").tag(SidebarItem.screenshots)
-                Label("Persone", systemImage: "person.2").tag(SidebarItem.people)
-                Label("Luoghi", systemImage: "map").tag(SidebarItem.places)
+                Label(L("Libreria"), systemImage: "photo.on.rectangle").tag(SidebarItem.library)
+                Label(L("Preferiti"), systemImage: "heart").tag(SidebarItem.favorites)
+                Label(L("Video"), systemImage: "video").tag(SidebarItem.videos)
+                Label(L("Screenshot"), systemImage: "camera.viewfinder").tag(SidebarItem.screenshots)
+                Label(L("Persone"), systemImage: "person.2").tag(SidebarItem.people)
+                Label(L("Luoghi"), systemImage: "map").tag(SidebarItem.places)
             }
-            Section("Album") {
-                Label("Tutti gli album", systemImage: "rectangle.stack").tag(SidebarItem.albums)
+            Section(L("Album")) {
+                Label(L("Tutti gli album"), systemImage: "rectangle.stack").tag(SidebarItem.albums)
                 ForEach(model.albums) { a in
                     Label(a.name, systemImage: "rectangle.stack.fill").tag(SidebarItem.album(a.id))
                 }
             }
             Section {
-                Label("Impostazioni", systemImage: "gearshape").tag(SidebarItem.settings)
+                Label(L("Impostazioni"), systemImage: "gearshape").tag(SidebarItem.settings)
             }
         }
         .safeAreaInset(edge: .bottom) {

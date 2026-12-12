@@ -95,7 +95,12 @@ jobs:
       - name: Schermate dell'app vera
         run: |
           set +e
+          for x in "" -wal -shm; do [ -f out/verifica/selftest.sqlite$x ] && cp out/verifica/selftest.sqlite$x out/verifica/selftest-en.sqlite$x; done
           out/Stafir.app/Contents/MacOS/Stafir --ui-shots out/verifica/selftest.sqlite out/verifica/schermate &
+          PID=$!
+          for i in $(seq 1 90); do kill -0 $PID 2>/dev/null || break; sleep 1; done
+          kill $PID 2>/dev/null
+          out/Stafir.app/Contents/MacOS/Stafir --lang en --ui-shots out/verifica/selftest-en.sqlite out/verifica/schermate &
           PID=$!
           for i in $(seq 1 90); do kill -0 $PID 2>/dev/null || break; sleep 1; done
           kill $PID 2>/dev/null
@@ -124,6 +129,7 @@ jobs:
           { cat docs/PROVA_MAC.md; echo; echo "---"; echo; cat out/verifica/report.md; } > release-notes-mac.md
 
       - name: Pubblica (Release)
+        if: ${{ !contains(github.event.head_commit.message, '[no-release]') }}
         uses: softprops/action-gh-release@v2
         with:
           tag_name: mac-build-${{ github.run_number }}

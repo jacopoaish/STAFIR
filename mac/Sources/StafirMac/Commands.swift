@@ -24,12 +24,12 @@ extension AppModel {
     }
 
     func perform(_ action: Action, target: String?, items list: [MediaItem]) async {
-        guard !list.isEmpty else { message = "Nessun elemento corrisponde alla ricerca"; return }
+        guard !list.isEmpty else { message = L("Nessun elemento corrisponde alla ricerca"); return }
         switch action {
         case .createAlbum, .addToAlbum:
-            let name = target ?? "Nuovo album"
+            let name = target ?? L("Nuovo album")
             if let id = createAlbum(name, with: list.map(\.id)) {
-                message = "Album «\(name)»: \(Fmt.count(list.count, "elemento", "elementi"))"
+                message = L("Album «%@»: %@", name, Fmt.count(list.count, "elemento", "elementi"))
                 sidebar = .album(id)
             }
         case .favorite, .unfavorite:
@@ -41,11 +41,11 @@ extension AppModel {
                     try await PHPhotoLibrary.shared().performChanges {
                         fetched.enumerateObjects { a, _, _ in PHAssetChangeRequest(for: a).isFavorite = fav }
                     }
-                } catch { message = "Foto non ha permesso di cambiare i preferiti: \(error.localizedDescription)"; return }
+                } catch { message = L("Foto non ha permesso di cambiare i preferiti: %@", error.localizedDescription); return }
             }
             try? store.setFavorite(list.map(\.id), fav)
-            message = fav ? "\(Fmt.count(list.count, "elemento aggiunto", "elementi aggiunti")) ai preferiti"
-                          : "\(Fmt.count(list.count, "elemento tolto", "elementi tolti")) dai preferiti"
+            message = fav ? L("%@ ai preferiti", Fmt.count(list.count, "elemento aggiunto", "elementi aggiunti"))
+                          : L("%@ dai preferiti", Fmt.count(list.count, "elemento tolto", "elementi tolti"))
         case .trash:
             var removed: [Int64] = []
             let files = list.filter { $0.filePath != nil }
@@ -61,18 +61,18 @@ extension AppModel {
                 } catch { }
             }
             try? store.deleteCompletely(removed)
-            message = removed.isEmpty ? "Nessun elemento spostato nel cestino"
-                : "\(Fmt.count(removed.count, "elemento spostato", "elementi spostati")) nel cestino (si possono ancora recuperare)"
+            message = removed.isEmpty ? L("Nessun elemento spostato nel cestino")
+                : L("%@ nel cestino (si possono ancora recuperare)", Fmt.count(removed.count, "elemento spostato", "elementi spostati"))
         case .share:
             let chosen = Array(list.prefix(Self.maxShare))
             var urls: [URL] = []
             for m in chosen { if let u = await ImageLoader.shared.fileURL(m) { urls.append(u) } }
-            guard !urls.isEmpty, let view = NSApp.keyWindow?.contentView else { message = "Niente da condividere"; return }
+            guard !urls.isEmpty, let view = NSApp.keyWindow?.contentView else { message = L("Niente da condividere"); return }
             let picker = NSSharingServicePicker(items: urls)
             picker.show(relativeTo: CGRect(x: view.bounds.midX, y: view.bounds.maxY - 60, width: 1, height: 1), of: view, preferredEdge: .minY)
-            if list.count > Self.maxShare { message = "Condivisi i primi \(Self.maxShare) elementi" }
+            if list.count > Self.maxShare { message = L("Condivisi i primi %@ elementi", "\(Self.maxShare)") }
         case .moveToFolder:
-            let name = (target ?? "Archivio").replacingOccurrences(of: "/", with: "-")
+            let name = (target ?? L("Archivio")).replacingOccurrences(of: "/", with: "-")
             var moved = 0
             // File: nella cartella Immagini/<nome>.
             let files = list.filter { $0.filePath != nil }
@@ -109,7 +109,7 @@ extension AppModel {
                     moved += photos.count
                 } catch { }
             }
-            message = "\(Fmt.count(moved, "elemento spostato", "elementi spostati")) in «\(name)»"
+            message = L("%@ in «%@»", Fmt.count(moved, "elemento spostato", "elementi spostati"), name)
         }
         refresh()
         reloadCollections()

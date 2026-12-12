@@ -13,10 +13,10 @@ struct PeopleView: View {
             if model.people.isEmpty {
                 VStack(spacing: 10) {
                     Image(systemName: "person.2.circle").font(.system(size: 44)).foregroundStyle(.secondary)
-                    Text("Ancora nessuna persona").font(.title2.bold())
+                    Text(L("Ancora nessuna persona")).font(.title2.bold())
                     Text(model.analyzer.faceModelAvailable
-                         ? "Le persone compaiono man mano che Stafir analizza le foto (con il Mac in carica)."
-                         : "Il modello dei volti non è incluso in questa installazione.")
+                         ? L("Le persone compaiono man mano che Stafir analizza le foto (con il Mac in carica).")
+                         : L("Il modello dei volti non è incluso in questa installazione."))
                         .foregroundStyle(.secondary)
                 }.padding(60)
             }
@@ -30,15 +30,15 @@ struct PeopleView: View {
                     .contentShape(Rectangle())
                     .onTapGesture { model.sidebar = .person(p.id) }
                     .contextMenu {
-                        Button("Dai un nome…") { newName = p.name ?? ""; renaming = p }
-                        Button("Nascondi questa persona") { model.hidePerson(p.id) }
+                        Button(L("Dai un nome…")) { newName = p.name ?? ""; renaming = p }
+                        Button(L("Nascondi questa persona")) { model.hidePerson(p.id) }
                     }
                 }
             }
             .padding(20)
         }
         .sheet(item: $renaming) { p in
-            NameSheet(title: "Chi è?", hint: "Se dai lo stesso nome a due gruppi, Stafir li unisce.", name: $newName) {
+            NameSheet(title: L("Chi è?"), hint: L("Se dai lo stesso nome a due gruppi, Stafir li unisce."), name: $newName) {
                 model.renamePerson(p.id, newName); renaming = nil
             } cancel: { renaming = nil }
         }
@@ -51,7 +51,7 @@ struct PlacesView: View {
     var body: some View {
         ScrollView {
             if model.places.isEmpty {
-                Text("Nessun luogo: le foto non hanno la posizione GPS, oppure non sono ancora state analizzate.")
+                Text(L("Nessun luogo: le foto non hanno la posizione GPS, oppure non sono ancora state analizzate."))
                     .foregroundStyle(.secondary).padding(60)
             }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 170), spacing: 14)], spacing: 14) {
@@ -96,10 +96,10 @@ struct AlbumsView: View {
     var body: some View {
         ScrollView {
             HStack {
-                Text("Gli album non spostano né copiano i file: raccolgono foto e video da qualsiasi sorgente.")
+                Text(L("Gli album non spostano né copiano i file: raccolgono foto e video da qualsiasi sorgente."))
                     .foregroundStyle(.secondary)
                 Spacer()
-                Button { name = ""; creating = true } label: { Label("Nuovo album", systemImage: "plus") }
+                Button { name = ""; creating = true } label: { Label(L("Nuovo album"), systemImage: "plus") }
             }
             .padding([.horizontal, .top], 20)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 170), spacing: 14)], spacing: 14) {
@@ -112,25 +112,25 @@ struct AlbumsView: View {
                     .contentShape(Rectangle())
                     .onTapGesture { model.sidebar = .album(a.id) }
                     .contextMenu {
-                        Button("Rinomina…") { name = a.name; renaming = a }
-                        Button("Elimina l'album…", role: .destructive) { deleting = a }
+                        Button(L("Rinomina…")) { name = a.name; renaming = a }
+                        Button(L("Elimina l'album…"), role: .destructive) { deleting = a }
                     }
                 }
             }
             .padding(20)
         }
         .sheet(isPresented: $creating) {
-            NameSheet(title: "Nuovo album", hint: "Puoi anche scrivere nella ricerca: «crea l'album Mare con le foto della spiaggia».", name: $name) {
+            NameSheet(title: L("Nuovo album"), hint: L("Puoi anche scrivere nella ricerca: «crea l'album Mare con le foto della spiaggia»."), name: $name) {
                 if let id = model.createAlbum(name) { model.sidebar = .album(id) }
                 creating = false
             } cancel: { creating = false }
         }
         .sheet(item: $renaming) { a in
-            NameSheet(title: "Rinomina l'album", hint: "", name: $name) { model.renameAlbum(a.id, name); renaming = nil } cancel: { renaming = nil }
+            NameSheet(title: L("Rinomina l'album"), hint: "", name: $name) { model.renameAlbum(a.id, name); renaming = nil } cancel: { renaming = nil }
         }
-        .confirmationDialog("Eliminare l'album «\(deleting?.name ?? "")»?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } })) {
-            Button("Elimina l'album", role: .destructive) { if let a = deleting { model.deleteAlbum(a.id) }; deleting = nil }
-        } message: { Text("Le foto e i video restano dove sono: si elimina solo la raccolta.") }
+        .confirmationDialog(L("Eliminare l'album «%@»?", deleting?.name ?? ""), isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } })) {
+            Button(L("Elimina l'album"), role: .destructive) { if let a = deleting { model.deleteAlbum(a.id) }; deleting = nil }
+        } message: { Text(L("Le foto e i video restano dove sono: si elimina solo la raccolta.")) }
     }
 }
 
@@ -143,11 +143,11 @@ struct NameSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(title).font(.headline)
-            TextField("Nome", text: $name).onSubmit { if !name.trimmingCharacters(in: .whitespaces).isEmpty { done() } }
+            TextField(L("Nome"), text: $name).onSubmit { if !name.trimmingCharacters(in: .whitespaces).isEmpty { done() } }
             if !hint.isEmpty { Text(hint).font(.caption).foregroundStyle(.secondary) }
             HStack {
                 Spacer()
-                Button("Annulla", action: cancel).keyboardShortcut(.cancelAction)
+                Button(L("Annulla"), action: cancel).keyboardShortcut(.cancelAction)
                 Button("OK", action: done).keyboardShortcut(.defaultAction).disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
             }
         }
@@ -158,37 +158,55 @@ struct NameSheet: View {
 /** Sorgenti, analisi e informazioni. */
 struct SettingsView: View {
     @EnvironmentObject var model: AppModel
+    @AppStorage("language") private var language = "auto"
     var body: some View {
         Form {
-            Section("Sorgenti") {
-                Toggle("Libreria Foto del Mac", isOn: $model.usePhotos)
-                Text("Stafir legge la libreria di Foto (anche iCloud, se le foto sono sul Mac). Le modifiche (preferiti, cestino, album di Foto) avvengono solo con un comando che confermi tu.")
+            Section(L("Lingua")) {
+                Picker(L("Lingua"), selection: $language) {
+                    Text(L("Automatica")).tag("auto")
+                    Text("Italiano").tag("it")
+                    Text("English").tag("en")
+                }
+                if Lang.detect() != Lang.current {
+                    Text(L("La nuova lingua si applica al prossimo avvio di Stafir.")).font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            Section(L("Sorgenti")) {
+                Toggle(L("Libreria Foto del Mac"), isOn: $model.usePhotos)
+                Text(L("Stafir legge la libreria di Foto (anche iCloud, se le foto sono sul Mac). Le modifiche (preferiti, cestino, album di Foto) avvengono solo con un comando che confermi tu."))
                     .font(.caption).foregroundStyle(.secondary)
                 ForEach(model.folders, id: \.self) { f in
                     HStack {
                         Image(systemName: "folder")
                         Text(f).lineLimit(1).truncationMode(.middle)
                         Spacer()
-                        Button("Togli") { model.removeFolder(f) }
+                        Button(L("Togli")) { model.removeFolder(f) }
                     }
                 }
                 HStack {
-                    Button("Aggiungi una cartella…") { model.addFolder() }
-                    Button("Aggiorna la libreria") { model.scanAll() }.disabled(model.scanning != nil)
+                    Button(L("Aggiungi una cartella…")) { model.addFolder() }
+                    Button(L("Aggiorna la libreria")) { model.scanAll() }.disabled(model.scanning != nil)
                 }
                 if let s = model.scanning { HStack { ProgressView().controlSize(.small); Text(s) } }
             }
-            Section("Analisi (sul Mac, senza internet)") {
-                Text("\(Fmt.count(model.total, "elemento", "elementi")) nel catalogo · da analizzare: \(model.pendingAnalysis.formatted())")
+            Section(L("Analisi (sul Mac, senza internet)")) {
+                Text(L("%@ nel catalogo · da analizzare: %@", Fmt.count(model.total, "elemento", "elementi"), model.pendingAnalysis.formatted()))
                 if !model.analysisStatus.isEmpty { Text(model.analysisStatus).foregroundStyle(.secondary) }
-                Toggle("Analizza anche a batteria", isOn: $model.analyzeOnBattery)
-                Toggle("Metti in pausa l'analisi", isOn: $model.analysisPaused)
-                Button("Avvia l'analisi adesso") { model.startAnalysis() }
-                LabeledContent("Riconoscimento volti", value: model.analyzer.faceModelAvailable ? "attivo (Core ML, Neural Engine)" : "non disponibile")
-                LabeledContent("Luoghi offline", value: model.analyzer.geocoder.map { "\($0.count.formatted()) città (GeoNames)" } ?? "non disponibili")
+                Toggle(L("Analizza anche a batteria"), isOn: $model.analyzeOnBattery)
+                Toggle(L("Metti in pausa l'analisi"), isOn: $model.analysisPaused)
+                Button(L("Avvia l'analisi adesso")) { model.startAnalysis() }
+                LabeledContent(L("Riconoscimento volti"), value: model.analyzer.faceModelAvailable ? L("attivo (Core ML, Neural Engine)") : L("non disponibile"))
+                LabeledContent(L("Luoghi offline"), value: model.analyzer.geocoder.map { L("%@ città (GeoNames)", $0.count.formatted()) } ?? L("non disponibili"))
+            }
+            Section(L("Velocità")) {
+                HStack {
+                    Button(L("Misura la velocità")) { model.runSpeedTest() }.disabled(model.speedRunning != nil || model.total == 0)
+                    if let s = model.speedRunning { ProgressView().controlSize(.small); Text(s).foregroundStyle(.secondary) }
+                }
+                ForEach(model.speedLines, id: \.self) { Text($0).font(.callout).textSelection(.enabled) }
             }
             Section("Privacy") {
-                Text("Tutto resta sul Mac: Stafir non usa internet e non invia foto, volti o testi da nessuna parte. Il catalogo è in ~/Library/Application Support/Stafir.")
+                Text(L("Tutto resta sul Mac: Stafir non usa internet e non invia foto, volti o testi da nessuna parte. Il catalogo è in ~/Library/Application Support/Stafir."))
                     .font(.caption).foregroundStyle(.secondary)
             }
         }

@@ -107,6 +107,20 @@ public enum ItalianNames {
         "BG": "Bulgaria", "RS": "Serbia", "ME": "Montenegro", "BA": "Bosnia ed Erzegovina", "TH": "Thailandia",
         "AE": "Emirati Arabi Uniti", "IN": "India", "IS": "Islanda", "CY": "Cipro", "IL": "Israele",
     ]
+    private static let toEnglish: [String: String] = {
+        var m: [String: String] = [:]
+        for (en, it) in cities where en != it { m[it] = en }
+        for (en, it) in regions where en != it { if m[it] == nil { m[it] = en } }
+        for (code, it) in countryNames { m[it] = Locale(identifier: "en_US").localizedString(forRegionCode: code) ?? it }
+        m["Città del Vaticano"] = "Vatican City"
+        return m
+    }()
+
+    /** Nome del luogo nella lingua dell'interfaccia (nel catalogo i luoghi sono salvati in italiano). */
+    public static func display(_ italianName: String) -> String {
+        Lang.current == .it ? italianName : (toEnglish[italianName] ?? italianName)
+    }
+
     /** Nome italiano del paese (dal sistema, con un elenco di riserva). */
     public static func country(_ code: String) -> String? {
         if let n = countryNames[code] { return n }

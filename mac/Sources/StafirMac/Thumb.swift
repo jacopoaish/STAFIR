@@ -44,8 +44,8 @@ struct Thumb: View {
                     .padding(4)
             }
         }
-        .task(id: "\(item.id)-\(item.dateModified)-\(Int(size > 200 ? 512 : 256))") {
-            let px = size > 200 ? 512 : 256
+        .task(id: "\(item.id)-\(item.dateModified)-\(Int(size > 200 ? 800 : 400))") {
+            let px = size > 200 ? 800 : ImageLoader.thumbPixel
             if let c = ImageLoader.shared.cached(item, maxPixel: px) { image = c; return }
             image = await ImageLoader.shared.load(item, maxPixel: px)
         }

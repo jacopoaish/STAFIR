@@ -93,7 +93,60 @@ public enum Vocabulary {
         return map
     }()
 
-    public static func concept(forWord normalizedWord: String) -> Concept? { bySynonym[normalizedWord] }
+    /** Parole inglesi per ogni concetto (oltre alle etichette dei modelli, che sono già in inglese). */
+    static let englishSynonyms: [String: String] = [
+        "sea": "sea,seaside,beach,beaches,ocean,coast,shore,waves,surf,lido,bay",
+        "mountain": "mountain,mountains,hill,hills,alps,peak,summit,hike,hiking,trekking,valley",
+        "snow": "snow,snowy,ski,skiing,snowboard,winter sports,ice",
+        "forest": "forest,forests,woods,wood,nature,trees,tree,park,countryside,jungle",
+        "lake": "lake,lakes,river,rivers,waterfall,waterfalls,stream,pond",
+        "sunset": "sunset,sunsets,sunrise,dawn,dusk,sky,clouds,golden hour",
+        "city": "city,cities,town,street,streets,buildings,building,architecture,skyline,square,monument,monuments,church",
+        "indoor": "indoor,indoors,inside,home,house,room,kitchen,living room,bedroom",
+        "food": "food,meal,meals,dish,dishes,lunch,dinner,breakfast,pizza,pasta,dessert,cake,fruit,vegetables,eating",
+        "drink": "drink,drinks,coffee,wine,beer,cocktail,cocktails,aperitif,tea",
+        "animals": "animal,animals,pet,pets,wildlife,bird,birds,horse,horses",
+        "dog": "dog,dogs,puppy,puppies,doggy",
+        "cat": "cat,cats,kitten,kittens,kitty",
+        "people": "people,person,persons,friends,family,group,crowd,portrait,portraits",
+        "selfie": "selfie,selfies",
+        "events": "event,events,party,parties,birthday,wedding,weddings,celebration,concert,christmas,festival",
+        "sport": "sport,sports,football,soccer,tennis,running,gym,bike,cycling,match,game",
+        "vehicles": "vehicle,vehicles,car,cars,train,trains,plane,planes,airplane,boat,boats,travel,trip,airport,motorbike",
+        "flowers": "flower,flowers,plant,plants,garden,gardens,roses,blossom",
+        "documents": "document,documents,paper,papers,letter,letters,contract,ticket,tickets,page,pages,book,books,menu,text,notes,id card,passport",
+        "receipts": "receipt,receipts,bill,bills,invoice,invoices",
+        "screens": "screen,screens,screenshot,screenshots,monitor,display,computer",
+        "night": "night,nights,evening,stars,moon,lights,fireworks",
+    ]
+
+    static let englishNames: [String: String] = [
+        "sea": "Sea", "mountain": "Mountains", "snow": "Snow", "forest": "Woods and nature", "lake": "Lakes and rivers",
+        "sunset": "Sunset and sky", "city": "City", "indoor": "Indoors", "food": "Food", "drink": "Drinks", "animals": "Animals",
+        "dog": "Dogs", "cat": "Cats", "people": "People", "selfie": "Selfies", "events": "Events and parties", "sport": "Sport",
+        "vehicles": "Vehicles and travel", "flowers": "Flowers and plants", "documents": "Documents", "receipts": "Receipts",
+        "screens": "Screens and screenshots", "night": "Night",
+    ]
+
+    private static let byEnglish: [String: Concept] = {
+        var map: [String: Concept] = [:]
+        for c in concepts.sorted(by: { $0.labels.count > $1.labels.count }) {
+            for l in c.labels where !l.contains(" ") { map[TextNormalizer.normalize(l)] = c }
+        }
+        for c in concepts.sorted(by: { (englishSynonyms[$0.id]?.count ?? 0) > (englishSynonyms[$1.id]?.count ?? 0) }) {
+            for w in (englishSynonyms[c.id] ?? "").split(separator: ",") { map[TextNormalizer.normalize(String(w))] = c }
+        }
+        for c in concepts where ["dog", "cat", "selfie", "snow", "drink", "receipts"].contains(c.id) {
+            for w in (englishSynonyms[c.id] ?? "").split(separator: ",") { map[TextNormalizer.normalize(String(w))] = c }
+        }
+        return map
+    }()
+
+    /** Concetto da una parola (prima l'italiano, poi l'inglese). */
+    public static func concept(forWord normalizedWord: String) -> Concept? { bySynonym[normalizedWord] ?? byEnglish[normalizedWord] }
+
+    /** Concetto da due parole inglesi («living room», «golden hour»). */
+    public static func concept(forPhrase p: String) -> Concept? { byEnglish[p] }
     public static func concept(id: String) -> Concept? { concepts.first { $0.id == id } }
 
     /** Concetti attivati da un insieme di etichette. */
@@ -387,4 +440,15 @@ public enum Vocabulary {
     ]
 
     public static func italianLabel(_ label: String) -> String { translations[label.lowercased()] ?? label.lowercased() }
+
+    /** Etichetta nella lingua dell'interfaccia. */
+    public static func localizedLabel(_ label: String) -> String {
+        if Lang.current == .it { return italianLabel(label) }
+        switch label { case textOCR: return "text read"; case receiptOCR: return "receipt (from text)"; default: return label.lowercased() }
+    }
+}
+
+extension Concept {
+    /** Nome nella lingua dell'interfaccia. */
+    public var name: String { Lang.current == .it ? italianName : (Vocabulary.englishNames[id] ?? italianName) }
 }
