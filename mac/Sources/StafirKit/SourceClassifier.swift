@@ -12,6 +12,9 @@ public enum SourceClassifier {
     public static func classify(path: String?, name: String?) -> Source {
         let p = (path ?? "").lowercased()
         let n = (name ?? "").lowercased()
+        // copie salvate dal fotoritocco di Stafir: «IMG_1234 modificata.jpg», «IMG_1234 edited 2.heic»
+        let base = (n as NSString).deletingPathExtension
+        if base.range(of: " (modificata|edited)( \\d+)?$", options: .regularExpression) != nil { return .edited }
         if p.contains("whatsapp") || matches(waName, n) { return .whatsapp }
         if p.contains("telegram") { return .telegram }
         if ["signal", "messenger", "viber", "wechat", "line/", "threema"].contains(where: p.contains) { return .messaging }

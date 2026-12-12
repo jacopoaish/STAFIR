@@ -368,6 +368,19 @@ final class AppModel: ObservableObject {
     /** Apre il fotoritocco (foto) o il montaggio (video). */
     func edit(_ m: MediaItem) { viewerIndex = nil; editing = m }
 
+    /** Dopo il salvataggio di una copia modificata: chiude l'editor, mostra la copia e la fa analizzare. */
+    func editSaved(_ m: MediaItem) {
+        editing = nil
+        message = L("Salvata una copia: %@", m.name)
+        let task = refresh()
+        Task {
+            await task.value
+            if let i = items.firstIndex(where: { $0.id == m.id }) { selection = [m.id]; viewerIndex = i }
+            reloadCollections()
+            startAnalysis()
+        }
+    }
+
     // MARK: Persone e album
 
     func renamePerson(_ id: Int64, _ name: String) {

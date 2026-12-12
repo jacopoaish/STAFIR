@@ -123,7 +123,8 @@ final class EnglishTests: XCTestCase {
         }
         // anche le parole passate a Fmt.count e i nomi delle azioni e delle provenienze
         let countWords = ["elemento", "elementi", "foto", "risultato", "risultati", "selezionato", "selezionati", "elemento aggiunto", "elementi aggiunti", "elemento tolto", "elementi tolti", "elemento spostato", "elementi spostati"]
-        for k in countWords + Action.allCases.map(\.italian) + Source.allCases.map(\.italian) where Strings.en[k] == nil && !missing.contains(k) { missing.append(k) }
+        let dynamic = Adjustments.Slider.allCases.map(\.italian) + PhotoFilter.allCases.map(\.italian) + SubjectEffect.allCases.map(\.italian)
+        for k in countWords + dynamic + Action.allCases.map(\.italian) + Source.allCases.map(\.italian) where Strings.en[k] == nil && !missing.contains(k) { missing.append(k) }
         XCTAssertEqual(missing, [], "Scritte senza inglese:\n" + missing.joined(separator: "\n"))
     }
 }

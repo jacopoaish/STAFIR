@@ -47,6 +47,8 @@ struct ViewerView: View {
                             }.help(item.isFavorite ? L("Togli dai preferiti") : L("Aggiungi ai preferiti"))
                             Button { model.selection = [item.id]; model.performOnSelection(.share) } label: { Image(systemName: "square.and.arrow.up") }
                                 .help(L("Condividi"))
+                            Button { model.edit(item) } label: { Label(L("Modifica"), systemImage: item.isVideo ? "film" : "slider.horizontal.3") }
+                                .keyboardShortcut("e", modifiers: .command).help(item.isVideo ? L("Monta il video…") : L("Modifica…"))
                         }
                         Button { showInfo.toggle() } label: { Image(systemName: "info.circle") }.help(L("Informazioni"))
                             .keyboardShortcut("i", modifiers: .command)

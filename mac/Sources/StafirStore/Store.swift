@@ -239,6 +239,10 @@ public final class Store: @unchecked Sendable {
         try db.query("SELECT \(Store.cols) FROM media WHERE id = ?", [.int(id)], Store.item).first
     }
 
+    public func media(key: String) throws -> MediaItem? {
+        try db.query("SELECT \(Store.cols) FROM media WHERE key = ?", [.text(key)], Store.item).first
+    }
+
     public func media(ids: [Int64]) throws -> [MediaItem] {
         guard !ids.isEmpty else { return [] }
         var out: [MediaItem] = []
@@ -562,7 +566,10 @@ public final class Store: @unchecked Sendable {
     public func parser(aliases: [String: PlaceFilter] = [:]) throws -> ItalianQueryParser {
         let k = try knownPlaces()
         let places = k.cities.map { PlaceFilter(.city, $0) } + k.regions.map { PlaceFilter(.region, $0) } + k.countries.map { PlaceFilter(.country, $0) }
-        return ItalianQueryParser(places: .of(places, aliases: aliases),
+        // anche i nomi inglesi portano al luogo (salvato in italiano): «Rome» → Roma, «Sicily» → Sicilia
+        var all = aliases
+        for p in places { if let en = ItalianNames.english(p.value), all[en] == nil { all[en] = p } }
+        return ItalianQueryParser(places: .of(places, aliases: all),
                                   people: .of(try namedPeople().map { PersonFilter($0.id, $0.name) }))
     }
 

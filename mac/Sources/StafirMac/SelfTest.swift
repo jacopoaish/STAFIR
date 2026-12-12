@@ -176,7 +176,10 @@ enum SelfTest {
         let enTrash = CommandParser.parse("move the screenshots to the trash")
         ok(enTrash?.action == .trash, "Command understood: move to trash")
 
-        // 7) Velocità
+        // 7) Fotoritocco e montaggio
+        try editorChecks(fixtures: fixtures, out: out)
+
+        // 8) Velocità
         let speed = SpeedTest.run(store: store, analyzer: analyzer, screenPixel: 2880)
         ok(speed.count >= 6, "Misura della velocità completata")
         speed.forEach { note("⚡️ " + $0) }
@@ -260,6 +263,18 @@ enum UIShots {
         await shot("10-album")
         m.sidebar = .settings
         await shot("11-impostazioni")
+        m.sidebar = .library
+        await m.refresh().value
+        if let p = m.items.first(where: { $0.name == "IMG_20240502_173000.jpg" }) {
+            m.edit(p)
+            await shot("12-fotoritocco", wait: 3)
+            m.editing = nil
+        }
+        if let v = m.items.first(where: { $0.isVideo }) {
+            m.edit(v)
+            await shot("13-montaggio", wait: 4)
+            m.editing = nil
+        }
         NSApp.terminate(nil)
     }
 

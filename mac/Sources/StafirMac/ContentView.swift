@@ -19,6 +19,12 @@ struct ContentView: View {
             }
             .overlay(alignment: .bottom) { Toast() }
         }
+        .overlay {
+            if let m = model.editing {
+                Group { if m.isVideo { VideoEditorView(item: m) } else { PhotoEditorView(item: m) } }
+                    .id(m.id).transition(.opacity)
+            }
+        }
         .searchable(text: $model.searchText, placement: .toolbar, prompt: L("Cerca o chiedi: «cani al mare l'estate scorsa»"))
         .onChange(of: model.searchText) { _, _ in
             if !model.showsGrid && !model.searchText.isEmpty { model.sidebar = .library }

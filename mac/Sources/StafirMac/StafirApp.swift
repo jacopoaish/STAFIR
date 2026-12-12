@@ -72,6 +72,8 @@ struct StafirApp: App {
                 Button(L("Anteprime più piccole")) { model.thumbSize = max(model.thumbSize - 30, 80) }.keyboardShortcut("-", modifiers: .command)
                 Divider()
                 Button(L("Apri la selezione")) { if let f = model.selectedItems.first { model.open(f) } }.keyboardShortcut(.downArrow, modifiers: .command)
+                Button(L("Modifica la selezione")) { if let f = model.selectedItems.first { model.edit(f) } }
+                    .keyboardShortcut("e", modifiers: .command).disabled(model.selectedItems.isEmpty || model.viewerIndex != nil)
             }
         }
         Settings {

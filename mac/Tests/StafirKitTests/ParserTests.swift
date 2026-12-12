@@ -126,6 +126,8 @@ final class HelpersTests: XCTestCase {
         XCTAssertEqual(SourceClassifier.classify(path: "Pictures/", name: "IMG-20240110-WA0003.jpg"), .whatsapp)
         XCTAssertEqual(SourceClassifier.classify(path: "DCIM/Camera/", name: "IMG_20240502_173000.jpg"), .camera)
         XCTAssertEqual(SourceClassifier.classify(path: "Desktop/", name: "Screenshot 2024-05-02 alle 17.30.00.png"), .screenshot)
+        XCTAssertEqual(SourceClassifier.classify(path: "DCIM/Camera/", name: "IMG_20240502_173000 modificata 2.jpg"), .edited)
+        XCTAssertEqual(SourceClassifier.classify(path: "Desktop/", name: "IMG_1 edited.heic"), .edited)
         XCTAssertEqual(SourceClassifier.classify(path: "Downloads/", name: "a.jpg"), .download)
     }
 

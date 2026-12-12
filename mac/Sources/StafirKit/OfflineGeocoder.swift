@@ -116,6 +116,9 @@ public enum ItalianNames {
         return m
     }()
 
+    /** Nome inglese di un luogo salvato in italiano (per cercare «Rome», «Sicily», «Italy»…). */
+    public static func english(_ italianName: String) -> String? { toEnglish[italianName] }
+
     /** Nome del luogo nella lingua dell'interfaccia (nel catalogo i luoghi sono salvati in italiano). */
     public static func display(_ italianName: String) -> String {
         Lang.current == .it ? italianName : (toEnglish[italianName] ?? italianName)

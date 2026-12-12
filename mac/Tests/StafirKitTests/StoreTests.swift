@@ -57,6 +57,9 @@ final class StoreTests: XCTestCase {
         let q = parser.parse("cani al mare a Roma")
         XCTAssertEqual(try s.search(q).map(\.id), [ids[0]])
         XCTAssertEqual(try s.search(parser.parse("gatti")).map(\.id), [ids[1]])
+        XCTAssertEqual(try s.search(parser.parse("dogs in Rome")).count, try s.search(parser.parse("cani a Roma")).count)
+        XCTAssertEqual(parser.parse("photos in Italy").places, [PlaceFilter(.country, "Italia")])
+        XCTAssertEqual(parser.parse("Rome").places, [PlaceFilter(.city, "Roma")])
         // Testo nelle foto, senza accenti e con prefisso.
         XCTAssertEqual(try s.search(SearchQuery(freeText: ["caffe"])).map(\.id), [ids[0]])
         XCTAssertEqual(try s.search(SearchQuery(freeText: ["scontr"])).map(\.id), [ids[0]])
