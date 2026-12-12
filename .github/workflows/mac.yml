@@ -71,8 +71,9 @@ jobs:
       - name: Test della logica (Swift)
         working-directory: mac
         run: |
-          swift test 2>&1 | tail -25
-          swift test 2>&1 | grep -q "with 0 failures"
+          swift test > /tmp/test.log 2>&1
+          grep -E "Test Case|error|Fatal|fatal|failed|Executed" /tmp/test.log | grep -v "passed" | tail -80
+          grep -q "with 0 failures" /tmp/test.log
 
       - name: Compila per Apple Silicon (release)
         working-directory: mac
