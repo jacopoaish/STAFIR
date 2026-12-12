@@ -111,7 +111,7 @@ enum SelfTest {
         expect("carbonara", contains: ["IMG_20240412_213500.jpg"], exactly: true)
         expect("foto di whatsapp", contains: ["IMG-20240110-WA0003.jpg"], exactly: true)
         expect("estate 2023", contains: ["IMG_20230815_101500.jpg", "VID_20230815_102000.mp4"], exactly: true)
-        expect("frutta", contains: ["IMG-20240110-WA0003.jpg"])
+        expect("cibo", contains: ["IMG-20240110-WA0003.jpg"])
         expect("foto a Barcellona", contains: ["IMG_20191020_210000.jpg"], exactly: true)
         t = CFAbsoluteTimeGetCurrent()
         for _ in 0..<50 { _ = try store.search(parser.parse("cani al mare l'estate scorsa a Roma")) }

@@ -49,7 +49,7 @@ public enum Vocabulary {
           "city,building,skyscraper,tower,street,road,bridge,church,cathedral,temple,castle,palace,monument,statue,town,architecture,downtown,fountain,plaza,cityscape,structure,sidewalk,skyline,house,urban,monastery,mosque,lighthouse,ruins"),
         c("indoor", "Interni", "🏠", "interni,casa,camera,cucina,salotto,stanza,ufficio",
           "room,kitchen,bedroom,living room,furniture,couch,sink,shelf,interior design,office,bathroom,table,chair,desk,indoor,bed,sofa,lamp,curtain,interior room"),
-        c("food", "Cibo", "🍝", "cibo,piatto,piatti,pranzo,cena,colazione,pizza,pasta,dolce,dolci,torta,gelato,mangiare,aperitivo",
+        c("food", "Cibo", "🍝", "cibo,piatto,piatti,pranzo,cena,colazione,pizza,pasta,dolce,dolci,torta,gelato,mangiare,aperitivo,frutta,verdura",
           "food,dish,cuisine,pizza,pasta,cake,dessert,bread,meal,lunch,dinner,breakfast,restaurant,vegetable,fruit,sushi,salad,cheeseburger,hot dog,sandwich,ice cream,cookie,bento,soup,noodle,meat,seafood,baked goods,fast food,foodhall,pastry,burger,cupcake,donut,steak,fries,breakfast food"),
         c("drink", "Bevande", "🍷", "vino,birra,caffe,cocktail,drink,bevanda,bevande,bicchiere",
           "wine,beer,coffee,cocktail,drink,juice,cup,tea,bottle,alcohol,wine glass,beverage,wine bottle,beer glass,coffee cup,glass"),

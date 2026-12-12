@@ -24,7 +24,7 @@ struct PeopleView: View {
                 ForEach(model.people) { p in
                     VStack(spacing: 6) {
                         FaceThumb(mediaId: p.coverMediaId, box: p.coverBox, store: model.store)
-                        Text(p.displayName).font(.headline).lineLimit(1).foregroundStyle(p.name == nil ? .secondary : .primary)
+                        Text(p.displayName).font(.headline).lineLimit(1).foregroundStyle(p.name == nil ? Color.secondary : Color.primary)
                         Text(Fmt.count(p.mediaCount, "foto", "foto")).font(.caption).foregroundStyle(.secondary)
                     }
                     .contentShape(Rectangle())
