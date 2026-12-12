@@ -69,7 +69,8 @@ restart() { # riapre l'app da zero sulla schermata principale
   sleep 3
 }
 search() { # $1 = testo da cercare (spazi come %s)
-  if [ -n "$(find_node "Cancella")" ]; then tap "Cancella"; sleep 1; fi
+  if [ -n "$(find_node "exact:Cancella")" ]; then tap "exact:Cancella"; sleep 1; fi
+  if [ -n "$(find_node "exact:Clear")" ]; then tap "exact:Clear"; sleep 1; fi
   tap "class:android.widget.EditText"
   adb shell input text "$1" </dev/null
   sleep 4

@@ -33,6 +33,11 @@ class EnglishTest {
         assertEquals(listOf(PlaceFilter(PlaceLevel.CITY, "Roma")), q.places)
         assertEquals("March 2024", q.dateRange?.label)
 
+        q = parser.parse("the photos from 2025")
+        assertEquals("2025", q.dateRange?.label)
+        assertTrue(q.freeText.toString(), q.freeText.isEmpty())
+        assertEquals(MediaTypeFilter.PHOTOS, q.mediaType)
+
         q = parser.parse("photos with Anna in Sicily")
         assertEquals(listOf(7L), q.people.map { it.id })
         assertEquals(listOf(PlaceFilter(PlaceLevel.REGION, "Sicilia")), q.places)
@@ -74,6 +79,10 @@ class EnglishTest {
         assertEquals(ActionCommand(Action.FAVORITE, null, "dog photos"), p("add the dog photos to favorites"))
         assertEquals(ActionCommand(Action.UNFAVORITE, null, "screenshots"), p("remove screenshots from favorites"))
         assertEquals(ActionCommand(Action.TRASH, null, "screenshots of 2022"), p("move the screenshots of 2022 to the trash"))
+        assertEquals(ActionCommand(Action.CREATE_ALBUM, "Trips", "photos from 2025"), p("create an album Trips with the photos from 2025"))
+        assertEquals(ActionCommand(Action.CREATE_ALBUM, "Canada", "photos in Canada"), p("create an album Canada with the photos in Canada"))
+        assertEquals(ActionCommand(Action.ADD_TO_ALBUM, "Family", "Marco's photos"), p("put Marco's photos in the album Family"))
+        assertEquals(ActionCommand(Action.MOVE_TO_FOLDER, "Archive", "screenshots"), p("move the screenshots to the folder Archive"))
         assertEquals(Action.TRASH, p("delete blurry photos")?.action)
         assertEquals(Action.SHARE, p("please share yesterday's photos")?.action)
         assertEquals(ActionCommand(Action.MOVE_TO_FOLDER, "Taxes", "receipts"), p("move the receipts to folder Taxes"))
