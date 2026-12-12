@@ -71,7 +71,9 @@ jobs:
       - name: Test della logica (Swift)
         working-directory: mac
         run: |
+          set +e
           swift test > /tmp/test.log 2>&1
+          grep -v -E "warning:|^ *[0-9]+ \||^ *\|" /tmp/test.log | tail -40
           grep -E "Test Case|error|Fatal|fatal|failed|Executed" /tmp/test.log | grep -v "passed" | tail -80
           grep -q "with 0 failures" /tmp/test.log
 
