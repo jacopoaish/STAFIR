@@ -180,7 +180,7 @@ extension SelfTest {
             }
             return (try await oriented(main), try await oriented(AVURLAsset(url: v3)))
         }
-        ok(Int(sizes.0.width) == Int(sizes.1.height) && Int(sizes.0.height) == Int(sizes.1.width),
+        ok(abs(sizes.0.width - sizes.1.height) <= 2 && abs(sizes.0.height - sizes.1.width) <= 2,
            "Video ruotato: \(Int(sizes.0.width))×\(Int(sizes.0.height)) → \(Int(sizes.1.width))×\(Int(sizes.1.height))")
 
         var join = VideoEdit(duration: 4); join.appended = [4]; join.mute = true

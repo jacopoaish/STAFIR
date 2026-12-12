@@ -171,7 +171,7 @@ final class PhotoRenderer: @unchecked Sendable {
         if a.warmth != 0 || a.tint != 0 {
             img = img.applyingFilter("CITemperatureAndTint", parameters: [
                 "inputNeutral": CIVector(x: 6500, y: 0),
-                "inputTargetNeutral": CIVector(x: 6500 + a.warmth * 3000, y: a.tint * 60)])
+                "inputTargetNeutral": CIVector(x: 6500 - a.warmth * 3000, y: a.tint * 60)])
         }
         if a.sepia > 0 { img = img.applyingFilter("CISepiaTone", parameters: [kCIInputIntensityKey: a.sepia]) }
         // 7) nitidezza (negativa = più morbida)
