@@ -145,6 +145,7 @@ public final class Store: @unchecked Sendable {
           PRIMARY KEY (albumId, mediaId)
         ) WITHOUT ROWID;
         CREATE INDEX IF NOT EXISTS album_item_media ON album_item(mediaId);
+        CREATE TABLE IF NOT EXISTS media_text (mediaId INTEGER PRIMARY KEY, text TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS setting (key TEXT PRIMARY KEY, value TEXT NOT NULL);
         PRAGMA user_version = \(Store.schemaVersion);
         """)
@@ -213,6 +214,7 @@ public final class Store: @unchecked Sendable {
                 let ph = chunk.map { _ in "?" }.joined(separator: ","), a = chunk.map { SQLValue.int($0) }
                 try db.run("DELETE FROM media_label WHERE mediaId IN (\(ph))", a)
                 try db.run("DELETE FROM media_fts WHERE rowid IN (\(ph))", a)
+                try db.run("DELETE FROM media_text WHERE mediaId IN (\(ph))", a)
                 try db.run("DELETE FROM face WHERE mediaId IN (\(ph))", a)
                 try db.run("DELETE FROM album_item WHERE mediaId IN (\(ph))", a)
                 try db.run("DELETE FROM media WHERE id IN (\(ph))", a)
@@ -286,16 +288,20 @@ public final class Store: @unchecked Sendable {
     private func clearAnalysis(_ id: Int64) throws {
         try db.run("DELETE FROM media_label WHERE mediaId = ?", [.int(id)])
         try db.run("DELETE FROM media_fts WHERE rowid = ?", [.int(id)])
+        try db.run("DELETE FROM media_text WHERE mediaId = ?", [.int(id)])
         try db.run("DELETE FROM face WHERE mediaId = ? AND confirmed = 0", [.int(id)])
     }
 
     public struct AnalysisResult: Sendable {
         public var labels: [LabelScore]
+        /** Testo letto nella foto, così com'è. */
         public var text: String
+        /** Parole in più per la ricerca (es. «scontrino»). */
+        public var keywords: String
         public var faces: [FaceRecord]
         public var place: (city: String?, region: String?, country: String?)?
-        public init(labels: [LabelScore], text: String, faces: [FaceRecord], place: (String?, String?, String?)? = nil) {
-            self.labels = labels; self.text = text; self.faces = faces
+        public init(labels: [LabelScore], text: String, keywords: String = "", faces: [FaceRecord], place: (String?, String?, String?)? = nil) {
+            self.labels = labels; self.text = text; self.keywords = keywords; self.faces = faces
             self.place = place.map { (city: $0.0, region: $0.1, country: $0.2) }
         }
     }
@@ -310,9 +316,12 @@ public final class Store: @unchecked Sendable {
             }
             let place = [r.place?.city, r.place?.region, r.place?.country].compactMap { $0 }.joined(separator: " ")
             let content = [TextNormalizer.normalize(name.replacingOccurrences(of: "_", with: " ")), TextNormalizer.normalize(r.text),
-                           TextNormalizer.normalize(place)].filter { !$0.isEmpty }.joined(separator: " ")
+                           TextNormalizer.normalize(r.keywords), TextNormalizer.normalize(place)].filter { !$0.isEmpty }.joined(separator: " ")
             if !content.isEmpty {
                 try db.run("INSERT INTO media_fts (rowid, content) VALUES (?, ?)", [.int(id), .text(content)])
+            }
+            if !r.text.isEmpty {
+                try db.run("INSERT OR REPLACE INTO media_text (mediaId, text) VALUES (?, ?)", [.int(id), .text(r.text)])
             }
             for f in r.faces {
                 try db.run("""
@@ -338,6 +347,11 @@ public final class Store: @unchecked Sendable {
 
     public func ftsContent(_ id: Int64) throws -> String? {
         try db.query("SELECT content FROM media_fts WHERE rowid = ?", [.int(id)]) { $0.text(0) }.first ?? nil
+    }
+
+    /** Il testo letto nella foto, così com'è (per mostrarlo). */
+    public func ocrText(_ id: Int64) throws -> String? {
+        try db.query("SELECT text FROM media_text WHERE mediaId = ?", [.int(id)]) { $0.text(0) }.first ?? nil
     }
 
     /** Etichette presenti nel catalogo, con quante foto le hanno (per i suggerimenti). */

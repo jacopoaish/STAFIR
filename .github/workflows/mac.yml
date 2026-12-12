@@ -1,0 +1,132 @@
+name: Build Mac
+
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "mac/**"
+      - "tools/mac/**"
+      - "tools/smoke/fixtures/**"
+      - "docs/PROVA_MAC.md"
+      - ".github/workflows/mac.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Mac usato per la build
+        run: |
+          sw_vers; uname -m; sysctl -n machdep.cpu.brand_string
+          xcodebuild -version; swift --version
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Cache dati geografici
+        id: geocache
+        uses: actions/cache@v4
+        with:
+          path: mac/build/res/cities.tsv
+          key: geonames-cities15000-mac-v1
+
+      - name: Dati geografici offline (GeoNames)
+        if: steps.geocache.outputs.cache-hit != 'true'
+        run: |
+          python3 tools/build_geodata.py
+          mkdir -p mac/build/res
+          cp core/src/main/assets/geo/cities.tsv mac/build/res/
+
+      - name: Cache modello volti Core ML
+        id: facecache
+        uses: actions/cache@v4
+        with:
+          path: mac/build/res/FaceNet.mlmodelc
+          key: facenet-coreml-${{ hashFiles('tools/mac/facenet_to_coreml.py') }}
+
+      - name: Modello volti (FaceNet → Core ML, con verifica)
+        if: steps.facecache.outputs.cache-hit != 'true'
+        run: |
+          set -e
+          mkdir -p /tmp/fn mac/build/res
+          for i in 1 2 3 4; do
+            curl -fsSL --retry 3 -o /tmp/fn/facenet.tflite \
+              https://raw.githubusercontent.com/shubham0204/FaceRecognition_With_FaceNet_Android/master/app/src/main/assets/facenet.tflite && break
+            sleep $((i * 5))
+          done
+          echo "d7c1f7f130376982c7004920ddc41925ac2e5aecf6522f476c8bbb3669db7013  /tmp/fn/facenet.tflite" | shasum -a 256 -c -
+          python3 -m venv /tmp/fn/venv
+          /tmp/fn/venv/bin/pip install -q tflite coremltools numpy ai-edge-litert
+          /tmp/fn/venv/bin/python tools/mac/facenet_to_coreml.py /tmp/fn/facenet.tflite /tmp/fn/FaceNet.mlpackage --check
+          xcrun coremlcompiler compile /tmp/fn/FaceNet.mlpackage mac/build/res/
+          ls -la mac/build/res
+
+      - name: Test della logica (Swift)
+        working-directory: mac
+        run: swift test 2>&1 | tail -25
+
+      - name: Compila per Apple Silicon (release)
+        working-directory: mac
+        run: swift build -c release --arch arm64 --product StafirMac 2>&1 | grep -E "error|warning: unre|Compiling|Build" | tail -60; test -f .build/arm64-apple-macosx/release/StafirMac
+
+      - name: Crea Stafir.app
+        run: |
+          tools/mac/package_app.sh mac/.build/arm64-apple-macosx/release/StafirMac mac/build/res out ${{ github.run_number }}
+          du -sh out/Stafir.app
+
+      - name: Auto-verifica (foto di prova, Vision, Core ML, ricerca)
+        id: selftest
+        run: |
+          set +e
+          out/Stafir.app/Contents/MacOS/Stafir --self-test tools/smoke/fixtures out/verifica
+          echo "code=$?" >> "$GITHUB_OUTPUT"
+
+      - name: Schermate dell'app vera
+        run: |
+          set +e
+          out/Stafir.app/Contents/MacOS/Stafir --ui-shots out/verifica/selftest.sqlite out/verifica/schermate &
+          PID=$!
+          for i in $(seq 1 90); do kill -0 $PID 2>/dev/null || break; sleep 1; done
+          kill $PID 2>/dev/null
+          ls -la out/verifica/schermate || true
+
+      - name: Pacchetto da scaricare
+        run: |
+          cd out && ditto -c -k --keepParent Stafir.app Stafir-Mac-build${{ github.run_number }}.zip && ls -la
+          cat verifica/report.md
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mac-verifica
+          path: |
+            out/verifica/report.md
+            out/verifica/schermate/*.png
+            out/*.zip
+
+      - name: Esito auto-verifica
+        run: test "${{ steps.selftest.outputs.code }}" = "0"
+
+      - name: Raccogli note
+        run: |
+          cd out/verifica/schermate && zip -q ../../schermate-mac.zip *.png && cd ../../..
+          { cat docs/PROVA_MAC.md; echo; echo "---"; echo; cat out/verifica/report.md; } > release-notes-mac.md
+
+      - name: Pubblica (Release)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: mac-build-${{ github.run_number }}
+          name: "Stafir per Mac (Apple Silicon) – build ${{ github.run_number }}"
+          prerelease: false
+          make_latest: false
+          target_commitish: ${{ github.sha }}
+          body_path: release-notes-mac.md
+          files: |
+            out/*.zip

@@ -3,6 +3,11 @@ name: Build APK
 on:
   push:
     branches: ["**"]
+    paths-ignore:
+      - "mac/**"
+      - "tools/mac/**"
+      - "docs/PROVA_MAC.md"
+      - ".github/workflows/mac.yml"
   workflow_dispatch:
 
 permissions:
