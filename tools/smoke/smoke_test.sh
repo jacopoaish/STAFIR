@@ -54,7 +54,7 @@ try:
 except Exception:
     print("?"); sys.exit()
 for n in root.iter("node"):
-    m = re.match(r"([\d.]+) risultat[oi]", n.get("text") or "")
+    m = re.match(r"([\d.,]+) (risultat[oi]|results?)\b", n.get("text") or "")
     if m:
         print(m.group(0)); break
 else:
@@ -115,6 +115,8 @@ adb install -r "$APK" || { log "❌ Installazione non riuscita"; exit 1; }
 for p in READ_MEDIA_IMAGES READ_MEDIA_VIDEO ACCESS_MEDIA_LOCATION POST_NOTIFICATIONS; do
   adb shell pm grant $PKG android.permission.$p 2>/dev/null
 done
+# L'app segue la lingua del telefono: la prima parte del test è in italiano (lingua per-app di Android 13+).
+adb shell cmd locale set-app-locales $PKG --locales it-IT </dev/null
 adb logcat -c
 START=$(adb shell am start -W -n $PKG/.MainActivity | grep TotalTime | tr -dc '0-9')
 log "⏱️ Avvio a freddo (emulatore): ${START} ms"
@@ -450,6 +452,37 @@ if tap "exact:Album"; then
   shot 29j-album-dopo-cestino 1
 fi
 adb logcat -d </dev/null | grep -iE "Transformer|ExportException" | tail -5 | while IFS= read -r l; do log "    $l"; done
+
+# 9g) Inglese: stessa app, lingua del telefono inglese → interfaccia, ricerca e comandi in inglese
+count_of() { echo "$1" | grep -o "^[0-9]*"; }
+restart; search "mare" 30-it-mare; IT_SEA=$(count_of "$(results)")
+search "estate%s2023" 30-it-estate; IT_SUMMER=$(count_of "$(results)")
+adb shell cmd locale set-app-locales $PKG --locales en-US </dev/null
+sleep 2; restart
+shot 31-en-home 2
+[ -n "$(find_node "exact:Albums" --any)" ] && [ -n "$(find_node "Search or ask" --any)" ] && log "✅ Interfaccia in inglese con il telefono in inglese" || { log "❌ Interfaccia non in inglese"; FAIL=1; }
+search "sea" 32-en-sea; EN_SEA=$(count_of "$(results)")
+[ -n "$EN_SEA" ] && [ "$EN_SEA" = "$IT_SEA" ] && log "✅ «sea» trova come «mare» ($EN_SEA)" || { log "❌ «sea» $EN_SEA ≠ «mare» $IT_SEA"; FAIL=1; }
+search "summer%s2023" 33-en-summer; EN_SUMMER=$(count_of "$(results)")
+[ -n "$EN_SUMMER" ] && [ "$EN_SUMMER" = "$IT_SUMMER" ] && log "✅ «summer 2023» trova come «estate 2023» ($EN_SUMMER)" || { log "❌ «summer 2023» $EN_SUMMER ≠ «estate 2023» $IT_SUMMER"; FAIL=1; }
+search "dogs%sin%sRome" 34-en-dogs-rome
+search "Teodoro%sat%sthe%ssea" 35-en-person
+search "create%san%salbum%sTrips%swith%sthe%sphotos%sfrom%s2025" 36-en-command
+[ -n "$(find_node "exact:Run" --any)" ] && log "✅ Comando in inglese riconosciuto" || { log "❌ Comando in inglese non riconosciuto"; FAIL=1; }
+restart
+if tap "Settings"; then
+  shot 37-en-settings 2
+  # scelta manuale della lingua: «Italiano» prevale sulla lingua del telefono
+  for _ in 1 2 3 4 5; do [ -n "$(find_node "exact:Italiano")" ] && break; adb shell input swipe 540 1700 540 900 300 </dev/null; sleep 1; done
+  if tap "exact:Italiano"; then
+    sleep 3
+    shot 38-scelta-italiano 1
+    [ -n "$(find_node "exact:Lingua" --any)" ] && log "✅ Scelta «Italiano» nelle impostazioni: interfaccia in italiano" || { log "❌ La scelta della lingua non ha effetto"; FAIL=1; }
+    tap "exact:Automatica"; sleep 3
+    [ -n "$(find_node "exact:Language" --any)" ] && log "✅ «Automatica» torna alla lingua del telefono (inglese)" || { log "❌ «Automatica» non torna all'inglese"; FAIL=1; }
+  fi
+fi
+adb shell cmd locale set-app-locales $PKG --locales it-IT </dev/null
 
 # 10) Icona nell'elenco delle app del launcher
 adb shell input keyevent 3 </dev/null; sleep 2

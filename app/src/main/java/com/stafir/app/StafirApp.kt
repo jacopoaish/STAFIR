@@ -1,5 +1,7 @@
 package com.stafir.app
 
+import com.stafir.domain.L
+
 import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -40,6 +42,7 @@ class StafirApp : Application(), SingletonImageLoader.Factory {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        container.settings.applyLanguage(this)
         createChannels()
         if (Permissions.hasMediaAccess(this)) startWatching()
     }
@@ -80,8 +83,8 @@ class StafirApp : Application(), SingletonImageLoader.Factory {
     private fun createChannels() {
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_INDEXING, "Riconoscimento in background", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "Mostra l'avanzamento del riconoscimento di foto e video"
+            NotificationChannel(CHANNEL_INDEXING, L("Riconoscimento in background"), NotificationManager.IMPORTANCE_LOW).apply {
+                description = L("Mostra l'avanzamento del riconoscimento di foto e video")
             },
         )
     }

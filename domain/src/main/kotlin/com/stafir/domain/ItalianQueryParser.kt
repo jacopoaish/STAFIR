@@ -81,8 +81,8 @@ class ItalianQueryParser(
                 }
             }
 
-            // 2) Date
-            val date = DateExpressions.match(tokens, i, now, zone)
+            // 2) Date (italiano, poi inglese)
+            val date = DateExpressions.match(tokens, i, now, zone) ?: DateExpressions.matchEnglish(tokens, i, now, zone)
             if (date != null) {
                 dateRange = dateRange?.let { mergeDates(it, date.first) } ?: date.first
                 i += date.second
@@ -129,6 +129,15 @@ class ItalianQueryParser(
             if (t in STOPWORDS || t.all { it.isDigit() }) { i++; continue }
             if (command != null && t in COMMAND_OBJECTS) { i++; continue }
 
+            // 8a) Concetti di due parole inglesi ("living room")
+            if (i + 1 < tokens.size) {
+                val c2 = Vocabulary.conceptForPhrase("$t ${tokens[i + 1]}")
+                if (c2 != null) {
+                    if (concepts.none { it.id == c2.id }) concepts += c2
+                    i += 2; continue
+                }
+            }
+
             // 8) Concetti (scene, soggetti, documenti...)
             val concept = Vocabulary.conceptForWord(t) ?: singularCandidates(t).firstNotNullOfOrNull { Vocabulary.conceptForWord(it) }
             if (concept != null) {
@@ -173,15 +182,27 @@ class ItalianQueryParser(
     private fun singularCandidates(t: String): List<String> = when {
         t.length < 4 -> emptyList()
         t.endsWith("i") -> listOf(t.dropLast(1) + "o", t.dropLast(1) + "e", t.dropLast(1) + "a")
-        t.endsWith("e") -> listOf(t.dropLast(1) + "a", t.dropLast(1) + "o")
         t.endsWith("he") -> listOf(t.dropLast(2) + "a")
+        t.endsWith("ies") -> listOf(t.dropLast(3) + "y")                                      // puppies → puppy
+        t.endsWith("es") -> listOf(t.dropLast(2), t.dropLast(1), t.dropLast(1) + "a", t.dropLast(1) + "o") // beaches → beach
+        t.endsWith("s") -> listOf(t.dropLast(1))                                                // dogs → dog
+        t.endsWith("e") -> listOf(t.dropLast(1) + "a", t.dropLast(1) + "o")
         else -> emptyList()
     }
 
     companion object {
-        val VIDEO_WORDS = setOf("video", "filmato", "filmati", "filmino", "filmini", "clip", "registrazione", "registrazioni")
-        val PHOTO_WORDS = setOf("foto", "fotografia", "fotografie", "immagine", "immagini", "scatto", "scatti", "fotine")
-        val FAVORITE_WORDS = setOf("preferita", "preferite", "preferito", "preferiti", "cuore", "stella", "stellina")
+        val VIDEO_WORDS = setOf("video", "filmato", "filmati", "filmino", "filmini", "clip", "registrazione", "registrazioni",
+            // inglese
+            "videos", "movie", "movies", "clips", "footage", "recording", "recordings", "film", "films",
+        )
+        val PHOTO_WORDS = setOf("foto", "fotografia", "fotografie", "immagine", "immagini", "scatto", "scatti", "fotine",
+            // inglese
+            "photo", "photos", "picture", "pictures", "pic", "pics", "image", "images", "shot", "shots", "photograph", "photographs",
+        )
+        val FAVORITE_WORDS = setOf("preferita", "preferite", "preferito", "preferiti", "cuore", "stella", "stellina",
+            // inglese
+            "favorite", "favorites", "favourite", "favourites", "starred", "loved", "hearted",
+        )
 
         val SOURCE_WORDS: Map<String, Source> = mapOf(
             "whatsapp" to Source.WHATSAPP, "wa" to Source.WHATSAPP, "whats" to Source.WHATSAPP,
@@ -195,6 +216,10 @@ class ItalianQueryParser(
             "fotocamera" to Source.CAMERA, "camera" to Source.CAMERA, "scattate" to Source.CAMERA, "scattati" to Source.CAMERA,
             "instagram" to Source.SOCIAL, "facebook" to Source.SOCIAL, "tiktok" to Source.SOCIAL, "social" to Source.SOCIAL,
             "modificate" to Source.EDITED, "modificati" to Source.EDITED,
+            // inglese
+            "screenshots" to Source.SCREENSHOT, "screen recording" to Source.SCREEN_RECORDING,
+            "screen recordings" to Source.SCREEN_RECORDING, "downloads" to Source.DOWNLOAD, "downloaded" to Source.DOWNLOAD,
+            "edited" to Source.EDITED, "messages" to Source.MESSAGING,
         )
 
         val COMMANDS: Map<String, CommandIntent> = mapOf(
@@ -214,6 +239,22 @@ class ItalianQueryParser(
             "condividi" to CommandIntent("condividi", "Condividere", 6),
             "proponi" to CommandIntent("proponi", "Proporre foto da eliminare o migliori scatti", 5),
             "ogni" to CommandIntent("automazione", "Automazioni \"se succede questo, fai quello\"", 7),
+            // inglese
+            "create" to CommandIntent("create", "Creare caroselli, storie e reel", 9),
+            "make" to CommandIntent("create", "Creare caroselli, storie e reel", 9),
+            "move" to CommandIntent("move", "Spostare file in album o nella cartella privata", 6),
+            "put" to CommandIntent("move", "Mettere file in album o categorie", 7),
+            "add" to CommandIntent("add", "Aggiungere a un album o a una categoria", 7),
+            "delete" to CommandIntent("delete", "Spostare nel cestino", 6),
+            "remove" to CommandIntent("delete", "Spostare nel cestino", 6),
+            "hide" to CommandIntent("hide", "Nascondere nella cartella privata", 8),
+            "convert" to CommandIntent("convert", "Convertire formato (es. HEIC → JPG)", 9),
+            "resize" to CommandIntent("resize", "Ridimensionare", 9),
+            "crop" to CommandIntent("crop", "Ritagliare nei formati social", 9),
+            "export" to CommandIntent("export", "Esportare", 10),
+            "rename" to CommandIntent("rename", "Rinominare", 6),
+            "share" to CommandIntent("share", "Condividere", 6),
+            "every" to CommandIntent("automation", "Automazioni \"se succede questo, fai quello\"", 7),
         )
 
         /** Oggetti dei comandi: non sono parole da cercare nelle foto. */
@@ -221,6 +262,8 @@ class ItalianQueryParser(
             "carosello", "caroselli", "storia", "storie", "reel", "collage", "presentazione", "album",
             "cartella", "cartelle", "privata", "privato", "cestino", "jpg", "jpeg", "heic", "png", "formato",
             "instagram", "post", "didascalia", "hashtag", "nuovo", "nuova", "nuovi", "nuove", "settimana",
+            // inglese
+            "folder", "folders", "trash", "bin", "new", "private", "caption", "story", "stories", "slideshow", "format",
         )
 
         val STOPWORDS: Set<String> = setOf(
@@ -239,6 +282,8 @@ class ItalianQueryParser(
             "questo", "questa", "questi", "queste", "quel", "quella", "quelle", "quelli", "quest", "me", "mi", "noi",
             "periodo", "durante", "dentro", "fuori", "presso", "vicino", "sotto", "sopra", "senza",
             "dietro", "sfondo", "davanti", "spalle", "insieme", "assieme",
+            // inglese
+            "the", "an", "of", "from", "on", "at", "with", "and", "or", "my", "our", "your", "his", "her", "their", "some", "any", "every", "show", "find", "search", "look", "get", "give", "see", "want", "where", "when", "which", "that", "this", "these", "those", "is", "are", "was", "were", "it", "its", "we", "us", "you", "they", "them", "by", "near", "to", "for", "during", "inside", "outside", "behind", "background", "front", "together", "best", "nice", "beautiful", "only", "just", "more", "less", "about", "around", "like", "into", "taken", "made", "have", "has", "had", "been", "be", "please", "can", "could", "would", "there", "here", "under", "over", "without", "while", "out", "up", "down", "back", "also", "too", "very", "one", "ones", "lots", "lot", "many", "may", "let",
         )
     }
 }

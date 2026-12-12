@@ -1,5 +1,7 @@
 package com.stafir.app.ui.onboarding
 
+import com.stafir.domain.L
+
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -119,24 +121,24 @@ private fun PermissionStep(onGranted: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Icon(Icons.Filled.AutoAwesome, null, Modifier.size(56.dp), tint = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.height(16.dp))
-        Text("Benvenuto in Stafir", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        Text(L("Benvenuto in Stafir"), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(8.dp))
         Text(
-            "La tua galleria intelligente: trova qualsiasi foto o video scrivendo come parli, ad esempio «mare in Sicilia nel 2024».",
+            L("La tua galleria intelligente: trova qualsiasi foto o video scrivendo come parli, ad esempio «mare in Sicilia nel 2024»."),
             style = MaterialTheme.typography.bodyLarge,
         )
         Spacer(Modifier.height(24.dp))
-        InfoRow(Icons.Filled.Photo, "Accesso a foto e video", "Per mostrarli e riconoscerli. Lavora sugli stessi file della Galleria: nessuna copia, nessuno spazio in più.")
-        InfoRow(Icons.Filled.Place, "Posizione nelle foto", "Per sapere dove le hai scattate (città, regione) anche senza internet.")
-        InfoRow(Icons.Filled.Lock, "Tutto resta sul telefono", "L'app non ha accesso a internet: nessuna foto lascia il tuo telefono.")
+        InfoRow(Icons.Filled.Photo, L("Accesso a foto e video"), L("Per mostrarli e riconoscerli. Lavora sugli stessi file della Galleria: nessuna copia, nessuno spazio in più."))
+        InfoRow(Icons.Filled.Place, L("Posizione nelle foto"), L("Per sapere dove le hai scattate (città, regione) anche senza internet."))
+        InfoRow(Icons.Filled.Lock, L("Tutto resta sul telefono"), L("L'app non ha accesso a internet: nessuna foto lascia il tuo telefono."))
         Spacer(Modifier.height(24.dp))
         if (denied) {
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
                 Column(Modifier.padding(16.dp)) {
-                    Text("Senza accesso non posso mostrarti le foto.", fontWeight = FontWeight.SemiBold)
-                    Text("Tocca «Apri impostazioni» → Autorizzazioni → Foto e video → «Consenti sempre».")
+                    Text(L("Senza accesso non posso mostrarti le foto."), fontWeight = FontWeight.SemiBold)
+                    Text(L("Tocca «Apri impostazioni» → Autorizzazioni → Foto e video → «Consenti sempre»."))
                     TextButton(onClick = { DeviceHelper.launchFirst(ctx, listOf(DeviceHelper.appDetailsIntent(ctx))) }) {
-                        Text("Apri impostazioni")
+                        Text(L("Apri impostazioni"))
                     }
                 }
             }
@@ -149,7 +151,7 @@ private fun PermissionStep(onGranted: () -> Unit) {
                 launcher.launch(perms.toTypedArray())
             },
             modifier = Modifier.fillMaxWidth().height(56.dp),
-        ) { Text("Consenti accesso") }
+        ) { Text(L("Consenti accesso")) }
     }
 }
 
@@ -159,18 +161,18 @@ private fun ChooseStep(onNext: () -> Unit) {
     val settings = (ctx.applicationContext as StafirApp).container.settings
     val s by settings.values.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Text("Cosa vuoi riconoscere?", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        Text(L("Cosa vuoi riconoscere?"), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(8.dp))
-        Text("Puoi cambiarlo quando vuoi dalle impostazioni.", style = MaterialTheme.typography.bodyLarge)
+        Text(L("Puoi cambiarlo quando vuoi dalle impostazioni."), style = MaterialTheme.typography.bodyLarge)
         Spacer(Modifier.height(16.dp))
-        ToggleRow(Icons.Filled.Landscape, "Scene e oggetti", "Mare, montagna, cibo, animali, città, documenti…", s.recognizeScenes) { settings.setRecognizeScenes(it) }
-        ToggleRow(Icons.Filled.Place, "Luoghi", "Città, regione e paese dal GPS, senza internet", s.recognizePlaces) { settings.setRecognizePlaces(it) }
-        ToggleRow(Icons.Filled.Videocam, "Video", "Analizza 3 fotogrammi chiave per ogni video", s.recognizeVideos) { settings.setRecognizeVideos(it) }
-        ToggleRow(Icons.Filled.Face, "Volti e persone", "Raggruppa le foto della stessa persona. Le impronte dei volti restano solo sul telefono", s.recognizeFaces) { settings.setRecognizeFaces(it) }
-        ToggleRow(Icons.Filled.BatteryChargingFull, "Solo in carica", "Il riconoscimento dell'intero archivio avviene mentre il telefono è in carica", s.onlyWhileCharging) { settings.setOnlyWhileCharging(it) }
-        ToggleRow(Icons.Filled.Description, "Testo, scontrini e documenti", "Legge le scritte nelle foto di documenti e negli screenshot, senza internet", s.recognizeText) { settings.setRecognizeText(it) }
+        ToggleRow(Icons.Filled.Landscape, L("Scene e oggetti"), L("Mare, montagna, cibo, animali, città, documenti…"), s.recognizeScenes) { settings.setRecognizeScenes(it) }
+        ToggleRow(Icons.Filled.Place, L("Luoghi"), L("Città, regione e paese dal GPS, senza internet"), s.recognizePlaces) { settings.setRecognizePlaces(it) }
+        ToggleRow(Icons.Filled.Videocam, L("Video"), L("Analizza 3 fotogrammi chiave per ogni video"), s.recognizeVideos) { settings.setRecognizeVideos(it) }
+        ToggleRow(Icons.Filled.Face, L("Volti e persone"), L("Raggruppa le foto della stessa persona. Le impronte dei volti restano solo sul telefono"), s.recognizeFaces) { settings.setRecognizeFaces(it) }
+        ToggleRow(Icons.Filled.BatteryChargingFull, L("Solo in carica"), L("Il riconoscimento dell'intero archivio avviene mentre il telefono è in carica"), s.onlyWhileCharging) { settings.setOnlyWhileCharging(it) }
+        ToggleRow(Icons.Filled.Description, L("Testo, scontrini e documenti"), L("Legge le scritte nelle foto di documenti e negli screenshot, senza internet"), s.recognizeText) { settings.setRecognizeText(it) }
         Spacer(Modifier.height(24.dp))
-        Button(onClick = onNext, modifier = Modifier.fillMaxWidth().height(56.dp)) { Text("Avanti") }
+        Button(onClick = onNext, modifier = Modifier.fillMaxWidth().height(56.dp)) { Text(L("Avanti")) }
     }
 }
 
@@ -193,44 +195,44 @@ private fun StartStep(onFinished: () -> Unit) {
             }
             syncDone = true
         } catch (e: Exception) {
-            error = "Non riesco a leggere l'archivio (${e.javaClass.simpleName}). Controlla che l'accesso a foto e video sia consentito."
+            error = L("Non riesco a leggere l'archivio (%s). Controlla che l'accesso a foto e video sia consentito.", e.javaClass.simpleName)
         }
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Text("Il tuo archivio", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        Text(L("Il tuo archivio"), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(16.dp))
         val n = count
         if (n == null) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(Modifier.size(24.dp))
                 Spacer(Modifier.width(12.dp))
-                Text("Sto contando foto e video…")
+                Text(L("Sto contando foto e video…"))
             }
         } else {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(Format.count(n.total), style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold)
-                    Text(if (n.total == 1) "elemento trovato" else "elementi trovati", style = MaterialTheme.typography.titleMedium)
+                    Text(if (n.total == 1) L("elemento trovato") else L("elementi trovati"), style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.height(12.dp))
                     Text(
-                        "${Format.count(n.photos)} foto (${Format.bytes(n.photoBytes)})\n${Format.count(n.videos)} video (${Format.bytes(n.videoBytes)})",
+                        L("%s foto (%s)\n%s video (%s)", Format.count(n.photos), Format.bytes(n.photoBytes), Format.count(n.videos), Format.bytes(n.videoBytes)),
                         textAlign = TextAlign.Center,
                     )
-                    Text("Totale: ${Format.bytes(n.totalBytes)}", style = MaterialTheme.typography.bodySmall)
+                    Text(L("Totale: %s", Format.bytes(n.totalBytes)), style = MaterialTheme.typography.bodySmall)
                 }
             }
             Spacer(Modifier.height(16.dp))
             if (!syncDone) {
-                Text("Preparo l'indice…")
+                Text(L("Preparo l'indice…"))
                 LinearProgressIndicator(progress = { syncProgress }, modifier = Modifier.fillMaxWidth())
             } else {
                 // Stima: ~25 file al secondo su Snapdragon 8 Gen 2 (verrà misurata davvero durante l'analisi)
                 val etaSec = (n.photos / 25.0 + n.videos / 6.0).toLong()
                 Text(
-                    "Il riconoscimento di tutto l'archivio richiederà ${Format.eta(etaSec)}. " +
-                        "Parto subito dalle ${Format.count(FIRST_RUN_LIMIT)} foto più recenti, così puoi già provare la ricerca; " +
-                        "il resto proseguirà da solo quando il telefono è in carica.",
+                    L("Il riconoscimento di tutto l'archivio richiederà %s. ", Format.eta(etaSec)) +
+                        L("Parto subito dalle %s foto più recenti, così puoi già provare la ricerca; ", Format.count(FIRST_RUN_LIMIT)) +
+                        L("il resto proseguirà da solo quando il telefono è in carica."),
                     style = MaterialTheme.typography.bodyLarge,
                 )
             }
@@ -243,11 +245,11 @@ private fun StartStep(onFinished: () -> Unit) {
             Spacer(Modifier.height(16.dp))
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)) {
                 Column(Modifier.padding(16.dp)) {
-                    Text("Consiglio per ${DeviceHelper.deviceName}", fontWeight = FontWeight.SemiBold)
-                    Text("HyperOS tende a chiudere le app in background. Attiva «Avvio automatico» e togli le restrizioni batteria: potrai farlo anche dopo, dalle impostazioni.")
+                    Text(L("Consiglio per %s", DeviceHelper.deviceName), fontWeight = FontWeight.SemiBold)
+                    Text(L("HyperOS tende a chiudere le app in background. Attiva «Avvio automatico» e togli le restrizioni batteria: potrai farlo anche dopo, dalle impostazioni."))
                     Row {
-                        TextButton(onClick = { DeviceHelper.launchFirst(ctx, DeviceHelper.autostartIntents(ctx)); c.settings.setAutostartConfirmed(true) }) { Text("Avvio automatico") }
-                        TextButton(onClick = { DeviceHelper.launchFirst(ctx, DeviceHelper.xiaomiBatteryIntents(ctx)) }) { Text("Batteria") }
+                        TextButton(onClick = { DeviceHelper.launchFirst(ctx, DeviceHelper.autostartIntents(ctx)); c.settings.setAutostartConfirmed(true) }) { Text(L("Avvio automatico")) }
+                        TextButton(onClick = { DeviceHelper.launchFirst(ctx, DeviceHelper.xiaomiBatteryIntents(ctx)) }) { Text(L("Batteria")) }
                     }
                 }
             }
@@ -264,10 +266,10 @@ private fun StartStep(onFinished: () -> Unit) {
                 }
             },
             modifier = Modifier.fillMaxWidth().height(56.dp),
-        ) { Text("Avvia") }
+        ) { Text(L("Avvia")) }
         if (error != null) {
             OutlinedButton(onClick = { c.settings.setOnboardingDone(true); onFinished() }, modifier = Modifier.fillMaxWidth()) {
-                Text("Continua comunque")
+                Text(L("Continua comunque"))
             }
         }
     }

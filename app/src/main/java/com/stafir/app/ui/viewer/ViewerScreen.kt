@@ -1,5 +1,9 @@
 package com.stafir.app.ui.viewer
 
+import com.stafir.domain.name
+
+import com.stafir.domain.L
+
 import android.widget.Toast
 import android.app.Activity
 import android.content.Intent
@@ -175,7 +179,7 @@ fun ViewerScreen(
                     .statusBarsPadding().padding(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Indietro", tint = Color.White) }
+                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, L("Indietro"), tint = Color.White) }
                 Column(Modifier.weight(1f)) {
                     current?.let {
                         Text(Format.dateLong(it.dateTaken), color = Color.White, style = MaterialTheme.typography.titleSmall)
@@ -186,34 +190,34 @@ fun ViewerScreen(
                 }
                 current?.let { m ->
                     Box {
-                        IconButton(onClick = { moreMenu = true }) { Icon(Icons.Filled.MoreVert, "Altre azioni", tint = Color.White) }
+                        IconButton(onClick = { moreMenu = true }) { Icon(Icons.Filled.MoreVert, L("Altre azioni"), tint = Color.White) }
                         DropdownMenu(expanded = moreMenu, onDismissRequest = { moreMenu = false }) {
                             if (!m.isVideo) {
                                 DropdownMenuItem(
-                                    text = { Text("Modifica con un'altra app…") },
+                                    text = { Text(L("Modifica con un'altra app…")) },
                                     leadingIcon = { Icon(Icons.Filled.Edit, null) },
-                                    onClick = { moreMenu = false; openWith(ctx, m, Intent.ACTION_EDIT, "Modifica con…") },
+                                    onClick = { moreMenu = false; openWith(ctx, m, Intent.ACTION_EDIT, L("Modifica con…")) },
                                 )
                             }
                             DropdownMenuItem(
-                                text = { Text("Apri con un'altra app…") },
+                                text = { Text(L("Apri con un'altra app…")) },
                                 leadingIcon = { Icon(Icons.AutoMirrored.Filled.OpenInNew, null) },
-                                onClick = { moreMenu = false; openWith(ctx, m, Intent.ACTION_VIEW, "Apri con…") },
+                                onClick = { moreMenu = false; openWith(ctx, m, Intent.ACTION_VIEW, L("Apri con…")) },
                             )
                             if (!m.isVideo) {
                                 DropdownMenuItem(
-                                    text = { Text("Usa come… (sfondo, foto del contatto)") },
+                                    text = { Text(L("Usa come… (sfondo, foto del contatto)")) },
                                     leadingIcon = { Icon(Icons.Filled.Wallpaper, null) },
-                                    onClick = { moreMenu = false; openWith(ctx, m, Intent.ACTION_ATTACH_DATA, "Usa come…") },
+                                    onClick = { moreMenu = false; openWith(ctx, m, Intent.ACTION_ATTACH_DATA, L("Usa come…")) },
                                 )
                             }
                             DropdownMenuItem(
-                                text = { Text("Condividi…") },
+                                text = { Text(L("Condividi…")) },
                                 leadingIcon = { Icon(Icons.Filled.Share, null) },
                                 onClick = { moreMenu = false; share(ctx, m) },
                             )
                             DropdownMenuItem(
-                                text = { Text("Aggiungi a un album…") },
+                                text = { Text(L("Aggiungi a un album…")) },
                                 leadingIcon = { Icon(Icons.Filled.LibraryAdd, null) },
                                 onClick = { moreMenu = false; albumFor = m.id },
                             )
@@ -230,26 +234,26 @@ fun ViewerScreen(
                     .navigationBarsPadding().padding(8.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly,
             ) {
-                IconButton(onClick = { share(ctx, m) }) { Icon(Icons.Filled.Share, "Condividi", tint = Color.White) }
+                IconButton(onClick = { share(ctx, m) }) { Icon(Icons.Filled.Share, L("Condividi"), tint = Color.White) }
                 IconButton(onClick = {
                     val pi = MediaStore.createFavoriteRequest(ctx.contentResolver, listOf(m.contentUri()), !m.isFavorite)
                     requestLauncher.launch(IntentSenderRequest.Builder(pi.intentSender).build())
                 }) {
-                    Icon(if (m.isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder, "Preferito", tint = Color.White)
+                    Icon(if (m.isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder, L("Preferito"), tint = Color.White)
                 }
                 IconButton(onClick = { onEdit(m.id) }) {
-                    Icon(Icons.Filled.Edit, if (m.isVideo) "Modifica (taglia il video)" else "Modifica", tint = Color.White)
+                    Icon(Icons.Filled.Edit, if (m.isVideo) L("Modifica (taglia il video)") else L("Modifica"), tint = Color.White)
                 }
                 if (!m.isVideo) {
                     IconButton(onClick = {
                         if (vm.settings.lensConfirmed) openInLens(ctx, m) else lensAsk = m
-                    }) { Icon(Icons.Filled.ImageSearch, "Cerca con Google Lens", tint = Color.White) }
+                    }) { Icon(Icons.Filled.ImageSearch, L("Cerca con Google Lens"), tint = Color.White) }
                 }
-                IconButton(onClick = { info = m }) { Icon(Icons.Filled.Info, "Informazioni", tint = Color.White) }
+                IconButton(onClick = { info = m }) { Icon(Icons.Filled.Info, L("Informazioni"), tint = Color.White) }
                 IconButton(onClick = {
                     val pi = MediaStore.createTrashRequest(ctx.contentResolver, listOf(m.contentUri()), true)
                     requestLauncher.launch(IntentSenderRequest.Builder(pi.intentSender).build())
-                }) { Icon(Icons.Filled.Delete, "Sposta nel cestino", tint = Color.White) }
+                }) { Icon(Icons.Filled.Delete, L("Sposta nel cestino"), tint = Color.White) }
             }
         }
     }
@@ -258,17 +262,17 @@ fun ViewerScreen(
         AlertDialog(
             onDismissRequest = { lensAsk = null },
             icon = { Icon(Icons.Filled.ImageSearch, null) },
-            title = { Text("Cerca con Google Lens") },
+            title = { Text(L("Cerca con Google Lens")) },
             text = {
                 Text(
-                    "La foto viene aperta in Google Lens per cercare cosa contiene (oggetti, luoghi, testi, prodotti). " +
-                        "Per farlo la foto viene inviata a Google: Stafir invece non usa internet e non manda nulla da solo.",
+                    L("La foto viene aperta in Google Lens per cercare cosa contiene (oggetti, luoghi, testi, prodotti). ") +
+                        L("Per farlo la foto viene inviata a Google: Stafir invece non usa internet e non manda nulla da solo."),
                 )
             },
             confirmButton = {
-                TextButton(onClick = { vm.settings.lensConfirmed = true; lensAsk = null; openInLens(ctx, m) }) { Text("Apri Google Lens") }
+                TextButton(onClick = { vm.settings.lensConfirmed = true; lensAsk = null; openInLens(ctx, m) }) { Text(L("Apri Google Lens")) }
             },
-            dismissButton = { TextButton(onClick = { lensAsk = null }) { Text("Annulla") } },
+            dismissButton = { TextButton(onClick = { lensAsk = null }) { Text(L("Annulla")) } },
         )
     }
 }
@@ -296,8 +300,8 @@ private fun openInLens(ctx: android.content.Context, m: MediaEntity) {
         } catch (_: SecurityException) {
         }
     }
-    android.widget.Toast.makeText(ctx, "Google Lens non è installato: scegli un'app per cercare la foto", android.widget.Toast.LENGTH_LONG).show()
-    ctx.startActivity(Intent.createChooser(send(), "Cerca la foto con…"))
+    android.widget.Toast.makeText(ctx, L("Google Lens non è installato: scegli un'app per cercare la foto"), android.widget.Toast.LENGTH_LONG).show()
+    ctx.startActivity(Intent.createChooser(send(), L("Cerca la foto con…")))
 }
 
 private const val GOOGLE_APP = "com.google.android.googlequicksearchbox"
@@ -316,7 +320,7 @@ private fun FullImage(m: MediaEntity) {
         },
         error = {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("Impossibile aprire questo file: potrebbe essere danneggiato.", color = Color.White, modifier = Modifier.padding(32.dp))
+                Text(L("Impossibile aprire questo file: potrebbe essere danneggiato."), color = Color.White, modifier = Modifier.padding(32.dp))
             }
         },
     )
@@ -332,7 +336,7 @@ private fun openWith(ctx: android.content.Context, m: MediaEntity, action: Strin
     try {
         ctx.startActivity(Intent.createChooser(intent, title))
     } catch (_: Exception) {
-        android.widget.Toast.makeText(ctx, "Nessuna app disponibile per questa azione", android.widget.Toast.LENGTH_LONG).show()
+        android.widget.Toast.makeText(ctx, L("Nessuna app disponibile per questa azione"), android.widget.Toast.LENGTH_LONG).show()
     }
 }
 
@@ -342,7 +346,7 @@ private fun share(ctx: android.content.Context, m: MediaEntity) {
         putExtra(Intent.EXTRA_STREAM, m.contentUri())
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
-    ctx.startActivity(Intent.createChooser(send, "Condividi"))
+    ctx.startActivity(Intent.createChooser(send, L("Condividi")))
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -359,14 +363,14 @@ private fun InfoSheet(vm: GalleryViewModel, start: MediaEntity, onDismiss: () ->
         Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 24.dp).verticalScroll(rememberScrollState())) {
             Text(m.displayName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(8.dp))
-            InfoLine("Data", Format.dateLong(m.dateTaken))
-            InfoLine("Dimensioni", "${m.width} × ${m.height} · ${Format.bytes(m.sizeBytes)}")
-            if (m.isVideo) InfoLine("Durata", Format.duration(m.durationMs))
-            InfoLine("Cartella", m.relativePath)
-            InfoLine("Provenienza", runCatching { Source.valueOf(m.source).italian }.getOrDefault(m.source))
-            m.mimeType?.let { InfoLine("Formato", it) }
+            InfoLine(L("Data"), Format.dateLong(m.dateTaken))
+            InfoLine(L("Dimensioni"), "${m.width} × ${m.height} · ${Format.bytes(m.sizeBytes)}")
+            if (m.isVideo) InfoLine(L("Durata"), Format.duration(m.durationMs))
+            InfoLine(L("Cartella"), m.relativePath)
+            InfoLine(L("Provenienza"), runCatching { Source.valueOf(m.source).localized }.getOrDefault(m.source))
+            m.mimeType?.let { InfoLine(L("Formato"), it) }
             val place = listOfNotNull(m.city, m.region, m.country).joinToString(", ")
-            if (place.isNotEmpty()) InfoLine("Luogo", place)
+            if (place.isNotEmpty()) InfoLine(L("Luogo"), place)
             if (m.latitude != null && m.longitude != null) {
                 TextButton(onClick = {
                     val geo = Uri.parse("geo:${m.latitude},${m.longitude}?q=${m.latitude},${m.longitude}")
@@ -374,49 +378,49 @@ private fun InfoSheet(vm: GalleryViewModel, start: MediaEntity, onDismiss: () ->
                 }) {
                     Icon(Icons.Filled.Map, null)
                     Spacer(Modifier.width(8.dp))
-                    Text("Apri sulla mappa")
+                    Text(L("Apri sulla mappa"))
                 }
             }
             if (faces.isNotEmpty()) {
                 HorizontalDivider(Modifier.padding(vertical = 12.dp))
-                Text("Persone", style = MaterialTheme.typography.titleSmall)
+                Text(L("Persone"), style = MaterialTheme.typography.titleSmall)
                 Spacer(Modifier.height(6.dp))
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     faces.forEach { f ->
                         Column(Modifier.width(76.dp).clickable { chosenFace = f }, horizontalAlignment = Alignment.CenterHorizontally) {
                             FaceCircle(f.thumb(m), 64)
                             Text(
-                                f.personName ?: "Senza nome", maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                f.personName ?: L("Senza nome"), maxLines = 1, overflow = TextOverflow.Ellipsis,
                                 style = MaterialTheme.typography.labelMedium,
                                 color = if (f.personName == null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                             )
                         }
                     }
                 }
-                Text("Tocca un volto per dargli un nome o correggerlo.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+                Text(L("Tocca un volto per dargli un nome o correggerlo."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
             }
             HorizontalDivider(Modifier.padding(vertical = 12.dp))
             when (m.analysisState) {
-                0 -> Text("Non ancora analizzata: lo sarà a breve.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                -1 -> Text("Saltata: ${m.analysisError ?: "file non leggibile"}", color = MaterialTheme.colorScheme.error)
+                0 -> Text(L("Non ancora analizzata: lo sarà a breve."), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                -1 -> Text(L("Saltata: %s", m.analysisError ?: L("file non leggibile")), color = MaterialTheme.colorScheme.error)
                 else -> {
                     val concepts = Vocabulary.conceptsForLabels(labels.filter { it.confidence >= 0.6f }.map { it.label })
                     if (concepts.isNotEmpty()) {
-                        Text("Categorie", style = MaterialTheme.typography.titleSmall)
+                        Text(L("Categorie"), style = MaterialTheme.typography.titleSmall)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            concepts.forEach { SuggestionChip(onClick = {}, label = { Text("${it.emoji} ${it.italianName}") }) }
+                            concepts.forEach { SuggestionChip(onClick = {}, label = { Text("${it.emoji} ${it.name}") }) }
                         }
                         Spacer(Modifier.height(8.dp))
                     }
-                    Text("Cosa ho riconosciuto", style = MaterialTheme.typography.titleSmall)
-                    if (labels.isEmpty()) Text("Niente di specifico.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(L("Cosa ho riconosciuto"), style = MaterialTheme.typography.titleSmall)
+                    if (labels.isEmpty()) Text(L("Niente di specifico."), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         labels.forEach {
-                            SuggestionChip(onClick = {}, label = { Text("${Vocabulary.italianLabel(it.label)} ${(it.confidence * 100).toInt()}%") })
+                            SuggestionChip(onClick = {}, label = { Text("${Vocabulary.localizedLabel(it.label)} ${(it.confidence * 100).toInt()}%") })
                         }
                     }
                     Text(
-                        "Presto potrai correggere le etichette con un tocco.",
+                        L("Presto potrai correggere le etichette con un tocco."),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline,
                     )
                 }
@@ -443,7 +447,7 @@ private fun FaceDialog(vm: GalleryViewModel, f: FaceWithPerson, m: MediaEntity, 
     if (naming) {
         NameDialog(
             initial = null,
-            title = if (who == null) "Come si chiama?" else "Chi è, allora?",
+            title = if (who == null) L("Come si chiama?") else L("Chi è, allora?"),
             existing = named,
             onDismiss = onDismiss,
         ) { name -> vm.nameFace(f.id, name) { onChanged() } }
@@ -452,21 +456,21 @@ private fun FaceDialog(vm: GalleryViewModel, f: FaceWithPerson, m: MediaEntity, 
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = { FaceCircle(f.thumb(m), 72) },
-        title = { Text(who ?: "Persona senza nome") },
+        title = { Text(who ?: L("Persona senza nome")) },
         text = {
             Column {
                 if (who == null) {
-                    TextButton(onClick = { naming = true }) { Text("Dai un nome (vale per tutte le sue foto)") }
+                    TextButton(onClick = { naming = true }) { Text(L("Dai un nome (vale per tutte le sue foto)")) }
                 } else {
-                    TextButton(onClick = { vm.removeFace(f.id); onChanged() }) { Text("Non è $who") }
-                    TextButton(onClick = { naming = true }) { Text("È un'altra persona…") }
+                    TextButton(onClick = { vm.removeFace(f.id); onChanged() }) { Text(L("Non è %s", who)) }
+                    TextButton(onClick = { naming = true }) { Text(L("È un'altra persona…")) }
                 }
                 f.personId?.let { pid ->
-                    TextButton(onClick = { onDismiss(); onPerson(pid) }) { Text(if (who == null) "Vedi tutte le sue foto" else "Vedi tutte le foto di $who") }
+                    TextButton(onClick = { onDismiss(); onPerson(pid) }) { Text(if (who == null) L("Vedi tutte le sue foto") else L("Vedi tutte le foto di %s", who)) }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Chiudi") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(L("Chiudi")) } },
     )
 }
 
@@ -491,13 +495,13 @@ private fun QualityBenchEditor(mediaId: Long, labels: List<MediaLabelEntity>) {
 
     if (!open) {
         TextButton(onClick = { open = true }) {
-            Text(if (saved != null) "Banco qualità: modifica le etichette di questa foto" else "Banco qualità: aggiungi questa foto")
+            Text(if (saved != null) L("Banco qualità: modifica le etichette di questa foto") else L("Banco qualità: aggiungi questa foto"))
         }
         return
     }
-    Text("Banco qualità", style = MaterialTheme.typography.titleSmall)
+    Text(L("Banco qualità"), style = MaterialTheme.typography.titleSmall)
     Text(
-        "Seleziona TUTTE le categorie presenti nella foto. Servono a misurare quanto è preciso il riconoscimento (Impostazioni → Avanzate).",
+        L("Seleziona TUTTE le categorie presenti nella foto. Servono a misurare quanto è preciso il riconoscimento (Impostazioni → Avanzate)."),
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -505,15 +509,15 @@ private fun QualityBenchEditor(mediaId: Long, labels: List<MediaLabelEntity>) {
             FilterChip(
                 selected = c.id in chosen,
                 onClick = { chosen = if (c.id in chosen) chosen - c.id else chosen + c.id },
-                label = { Text("${c.emoji} ${c.italianName}") },
+                label = { Text("${c.emoji} ${c.name}") },
             )
         }
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Button(onClick = { store.put(mediaId, chosen); open = false }) { Text("Salva") }
+        Button(onClick = { store.put(mediaId, chosen); open = false }) { Text(L("Salva")) }
         TextButton(onClick = {
             chosen = Vocabulary.conceptsForLabels(labels.filter { it.confidence >= 0.6f }.map { it.label }).map { it.id }.toSet()
-        }) { Text("Parti dal riconoscimento") }
-        if (saved != null) TextButton(onClick = { store.remove(mediaId); open = false }) { Text("Togli") }
+        }) { Text(L("Parti dal riconoscimento")) }
+        if (saved != null) TextButton(onClick = { store.remove(mediaId); open = false }) { Text(L("Togli")) }
     }
 }

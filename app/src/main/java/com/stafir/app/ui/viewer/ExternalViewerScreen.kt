@@ -1,5 +1,7 @@
 package com.stafir.app.ui.viewer
 
+import com.stafir.domain.L
+
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -50,7 +52,7 @@ fun ExternalViewerScreen(uri: Uri, mimeType: String?, onClose: () -> Unit) {
                     modifier = Modifier.fillMaxSize(),
                     error = {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text("Impossibile aprire questo file.", color = Color.White)
+                            Text(L("Impossibile aprire questo file."), color = Color.White)
                         }
                     },
                 )
@@ -62,7 +64,7 @@ fun ExternalViewerScreen(uri: Uri, mimeType: String?, onClose: () -> Unit) {
                     .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.6f), Color.Transparent)))
                     .statusBarsPadding().padding(4.dp),
             ) {
-                IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Chiudi", tint = Color.White) }
+                IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Filled.ArrowBack, L("Chiudi"), tint = Color.White) }
                 Box(Modifier.weight(1f))
                 IconButton(onClick = {
                     val send = Intent(Intent.ACTION_SEND).apply {
@@ -70,8 +72,8 @@ fun ExternalViewerScreen(uri: Uri, mimeType: String?, onClose: () -> Unit) {
                         putExtra(Intent.EXTRA_STREAM, uri)
                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }
-                    ctx.startActivity(Intent.createChooser(send, "Condividi"))
-                }) { Icon(Icons.Filled.Share, "Condividi", tint = Color.White) }
+                    ctx.startActivity(Intent.createChooser(send, L("Condividi")))
+                }) { Icon(Icons.Filled.Share, L("Condividi"), tint = Color.White) }
             }
         }
     }

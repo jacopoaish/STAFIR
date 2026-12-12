@@ -1,5 +1,7 @@
 package com.stafir.app.ui.albums
 
+import com.stafir.domain.L
+
 import android.content.Intent
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -84,24 +86,24 @@ fun AlbumsScreen(vm: GalleryViewModel, onBack: () -> Unit, onAlbum: (Long) -> Un
 
     Scaffold(topBar = {
         TopAppBar(
-            title = { Text("Album") },
-            navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Indietro") } },
-            actions = { IconButton(onClick = { creating = true }) { Icon(Icons.Filled.Add, "Nuovo album") } },
+            title = { Text(L("Album")) },
+            navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, L("Indietro")) } },
+            actions = { IconButton(onClick = { creating = true }) { Icon(Icons.Filled.Add, L("Nuovo album")) } },
         )
     }) { p ->
         if (albums.isEmpty()) {
             Column(Modifier.padding(p).fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(Icons.Filled.PhotoLibrary, null, Modifier.size(56.dp), tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.size(12.dp))
-                Text("Nessun album, per ora", style = MaterialTheme.typography.titleMedium)
+                Text(L("Nessun album, per ora"), style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.size(8.dp))
                 Text(
-                    "Scrivi nella barra di ricerca, per esempio «crea un album Canada con le foto in Canada», " +
-                        "oppure seleziona dei file nella griglia e tocca «Aggiungi a un album».",
+                    L("Scrivi nella barra di ricerca, per esempio «crea un album Canada con le foto in Canada», ") +
+                        L("oppure seleziona dei file nella griglia e tocca «Aggiungi a un album»."),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.size(16.dp))
-                Button(onClick = { creating = true }) { Text("Crea un album") }
+                Button(onClick = { creating = true }) { Text(L("Crea un album")) }
             }
         } else {
             LazyVerticalGrid(
@@ -132,7 +134,7 @@ fun AlbumsScreen(vm: GalleryViewModel, onBack: () -> Unit, onAlbum: (Long) -> Un
         }
     }
     if (creating) {
-        AlbumNameDialog(title = "Nuovo album", initial = "", confirm = "Crea", onDismiss = { creating = false }) { name ->
+        AlbumNameDialog(title = L("Nuovo album"), initial = "", confirm = L("Crea"), onDismiss = { creating = false }) { name ->
             creating = false
             vm.createAlbum(name) { onAlbum(it) }
         }
@@ -158,7 +160,7 @@ fun AlbumScreen(vm: GalleryViewModel, albumId: Long, onBack: () -> Unit, onOpen:
         if (selecting) {
             TopAppBar(
                 title = { Text(Format.plural(selected.size, "selezionato", "selezionati")) },
-                navigationIcon = { IconButton(onClick = { selected = emptyMap() }) { Icon(Icons.Filled.Close, "Annulla") } },
+                navigationIcon = { IconButton(onClick = { selected = emptyMap() }) { Icon(Icons.Filled.Close, L("Annulla")) } },
                 actions = {
                     IconButton(onClick = {
                         val uris = ArrayList(selected.map { (id, video) -> MediaStoreSync.contentUri(id, video) })
@@ -167,26 +169,26 @@ fun AlbumScreen(vm: GalleryViewModel, albumId: Long, onBack: () -> Unit, onOpen:
                             putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
                             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         }
-                        ctx.startActivity(Intent.createChooser(send, "Condividi"))
-                    }) { Icon(Icons.Filled.Share, "Condividi") }
+                        ctx.startActivity(Intent.createChooser(send, L("Condividi")))
+                    }) { Icon(Icons.Filled.Share, L("Condividi")) }
                     IconButton(onClick = {
                         val n = selected.size
                         vm.removeFromAlbum(albumId, selected.keys)
                         selected = emptyMap()
-                        Toast.makeText(ctx, "Tolti dall'album ${Format.plural(n, "file", "file")} (restano nel telefono)", Toast.LENGTH_LONG).show()
-                    }) { Icon(Icons.Filled.RemoveCircleOutline, "Togli dall'album") }
+                        Toast.makeText(ctx, L("Tolti dall'album %s (restano nel telefono)", Format.plural(n, "file", "file")), Toast.LENGTH_LONG).show()
+                    }) { Icon(Icons.Filled.RemoveCircleOutline, L("Togli dall'album")) }
                 },
             )
         } else {
             TopAppBar(
                 title = { Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Indietro") } },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, L("Indietro")) } },
                 actions = {
                     Box {
-                        IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "Altre azioni") }
+                        IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, L("Altre azioni")) }
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                            DropdownMenuItem(text = { Text("Rinomina l'album…") }, onClick = { menu = false; renaming = true })
-                            DropdownMenuItem(text = { Text("Elimina l'album…") }, onClick = { menu = false; deleting = true })
+                            DropdownMenuItem(text = { Text(L("Rinomina l'album…")) }, onClick = { menu = false; renaming = true })
+                            DropdownMenuItem(text = { Text(L("Elimina l'album…")) }, onClick = { menu = false; deleting = true })
                         }
                     }
                 },
@@ -201,9 +203,9 @@ fun AlbumScreen(vm: GalleryViewModel, albumId: Long, onBack: () -> Unit, onOpen:
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Text(
-                    if (items.itemCount == 0) "L'album è vuoto. Nella griglia principale seleziona dei file e tocca «Aggiungi a un album», " +
-                        "oppure scrivi «metti le foto del mare nell'album $name»."
-                    else Format.plural(items.itemCount, "file", "file") + " · tieni premuto per selezionare. I file restano nelle loro cartelle.",
+                    if (items.itemCount == 0) L("L'album è vuoto. Nella griglia principale seleziona dei file e tocca «Aggiungi a un album», ") +
+                        L("oppure scrivi «metti le foto del mare nell'album %s».", name)
+                    else Format.plural(items.itemCount, "file", "file") + L(" · tieni premuto per selezionare. I file restano nelle loro cartelle."),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 )
@@ -233,7 +235,7 @@ fun AlbumScreen(vm: GalleryViewModel, albumId: Long, onBack: () -> Unit, onOpen:
     }
 
     if (renaming) {
-        AlbumNameDialog(title = "Rinomina l'album", initial = name, confirm = "Salva", onDismiss = { renaming = false }) {
+        AlbumNameDialog(title = L("Rinomina l'album"), initial = name, confirm = L("Salva"), onDismiss = { renaming = false }) {
             renaming = false
             vm.renameAlbum(albumId, it)
         }
@@ -241,10 +243,10 @@ fun AlbumScreen(vm: GalleryViewModel, albumId: Long, onBack: () -> Unit, onOpen:
     if (deleting) {
         AlertDialog(
             onDismissRequest = { deleting = false },
-            title = { Text("Eliminare l'album «$name»?") },
-            text = { Text("Si elimina solo l'album: le foto e i video restano nel telefono.") },
-            confirmButton = { Button(onClick = { deleting = false; vm.deleteAlbum(albumId); onBack() }) { Text("Elimina l'album") } },
-            dismissButton = { TextButton(onClick = { deleting = false }) { Text("Annulla") } },
+            title = { Text(L("Eliminare l'album «%s»?", name)) },
+            text = { Text(L("Si elimina solo l'album: le foto e i video restano nel telefono.")) },
+            confirmButton = { Button(onClick = { deleting = false; vm.deleteAlbum(albumId); onBack() }) { Text(L("Elimina l'album")) } },
+            dismissButton = { TextButton(onClick = { deleting = false }) { Text(L("Annulla")) } },
         )
     }
 }
@@ -256,10 +258,10 @@ fun AlbumNameDialog(title: String, initial: String, confirm: String, onDismiss: 
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
-            OutlinedTextField(value = text, onValueChange = { text = it }, label = { Text("Nome dell'album") }, singleLine = true)
+            OutlinedTextField(value = text, onValueChange = { text = it }, label = { Text(L("Nome dell'album")) }, singleLine = true)
         },
         confirmButton = { Button(onClick = { onSave(text.trim()) }, enabled = text.isNotBlank()) { Text(confirm) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Annulla") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(L("Annulla")) } },
     )
 }
 
@@ -270,12 +272,12 @@ fun AddToAlbumDialog(vm: GalleryViewModel, onDismiss: () -> Unit, onPick: (Strin
     var text by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Aggiungi a un album") },
+        title = { Text(L("Aggiungi a un album")) },
         text = {
             Column {
-                OutlinedTextField(value = text, onValueChange = { text = it }, label = { Text("Nuovo album") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = text, onValueChange = { text = it }, label = { Text(L("Nuovo album")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 if (albums.isNotEmpty()) {
-                    Text("Oppure scegli:", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
+                    Text(L("Oppure scegli:"), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
                     LazyColumn(Modifier.heightIn(max = 260.dp)) {
                         items(albums, key = { it.id }) { a ->
                             Row(Modifier.fillMaxWidth().clickable { onPick(a.name) }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -290,7 +292,7 @@ fun AddToAlbumDialog(vm: GalleryViewModel, onDismiss: () -> Unit, onPick: (Strin
                 }
             }
         },
-        confirmButton = { Button(onClick = { onPick(text.trim()) }, enabled = text.isNotBlank()) { Text("Crea e aggiungi") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Annulla") } },
+        confirmButton = { Button(onClick = { onPick(text.trim()) }, enabled = text.isNotBlank()) { Text(L("Crea e aggiungi")) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(L("Annulla")) } },
     )
 }

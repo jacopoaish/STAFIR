@@ -58,7 +58,7 @@ object Vocabulary {
             "city,building,skyscraper,tower,street,road,bridge,church,cathedral,temple,castle,palace,monument,statue,town,architecture,downtown,fountain,plaza"),
         c("indoor", "Interni", "🏠", "interni,casa,camera,cucina,salotto,stanza,ufficio",
             "room,kitchen,bedroom,living room,furniture,couch,sink,shelf,interior design,office,bathroom,table,chair,desk"),
-        c("food", "Cibo", "🍝", "cibo,piatto,piatti,pranzo,cena,colazione,pizza,pasta,dolce,dolci,torta,gelato,mangiare,aperitivo",
+        c("food", "Cibo", "🍝", "cibo,piatto,piatti,pranzo,cena,colazione,pizza,pasta,dolce,dolci,torta,gelato,mangiare,aperitivo,frutta,verdura",
             "food,dish,cuisine,pizza,pasta,cake,dessert,bread,meal,lunch,dinner,breakfast,restaurant,vegetable,fruit,sushi,salad,cheeseburger,hot dog,sandwich,ice cream,cookie,bento,soup,noodle,meat,seafood,baked goods,fast food"),
         c("drink", "Bevande", "🍷", "vino,birra,caffe,cocktail,drink,bevanda,bevande,bicchiere",
             "wine,beer,coffee,cocktail,drink,juice,cup,tea,bottle,alcohol,wine glass"),
@@ -100,7 +100,72 @@ object Vocabulary {
         }
     }
 
-    fun conceptForWord(normalizedWord: String): Concept? = bySynonym[normalizedWord]
+    /** Parole inglesi per ogni concetto (oltre alle etichette dei modelli, che sono già in inglese). */
+    val englishSynonyms: Map<String, String> = mapOf(
+        "sea" to "sea,seaside,beach,beaches,ocean,coast,shore,waves,surf,lido,bay",
+        "mountain" to "mountain,mountains,hill,hills,alps,peak,summit,hike,hiking,trekking,valley",
+        "snow" to "snow,snowy,ski,skiing,snowboard,winter sports,ice",
+        "forest" to "forest,forests,woods,wood,nature,trees,tree,park,countryside,jungle",
+        "lake" to "lake,lakes,river,rivers,waterfall,waterfalls,stream,pond",
+        "sunset" to "sunset,sunsets,sunrise,dawn,dusk,sky,clouds,golden hour",
+        "city" to "city,cities,town,street,streets,buildings,building,architecture,skyline,square,monument,monuments,church",
+        "indoor" to "indoor,indoors,inside,home,house,room,kitchen,living room,bedroom",
+        "food" to "food,meal,meals,dish,dishes,lunch,dinner,breakfast,pizza,pasta,dessert,cake,fruit,vegetables,eating",
+        "drink" to "drink,drinks,coffee,wine,beer,cocktail,cocktails,aperitif,tea",
+        "animals" to "animal,animals,pet,pets,wildlife,bird,birds,horse,horses",
+        "dog" to "dog,dogs,puppy,puppies,doggy",
+        "cat" to "cat,cats,kitten,kittens,kitty",
+        "people" to "people,person,persons,friends,family,group,crowd,portrait,portraits",
+        "selfie" to "selfie,selfies",
+        "events" to "event,events,party,parties,birthday,wedding,weddings,celebration,concert,christmas,festival",
+        "sport" to "sport,sports,football,soccer,tennis,running,gym,bike,cycling,match,game",
+        "vehicles" to "vehicle,vehicles,car,cars,train,trains,plane,planes,airplane,boat,boats,travel,trip,airport,motorbike",
+        "flowers" to "flower,flowers,plant,plants,garden,gardens,roses,blossom",
+        "documents" to "document,documents,paper,papers,letter,letters,contract,ticket,tickets,page,pages,book,books,menu,text,notes,id card,passport",
+        "receipts" to "receipt,receipts,bill,bills,invoice,invoices",
+        "screens" to "screen,screens,screenshot,screenshots,monitor,display,computer",
+        "night" to "night,nights,evening,stars,moon,lights,fireworks",
+    )
+
+    val englishNames: Map<String, String> = mapOf(
+        "sea" to "Sea",
+        "mountain" to "Mountains",
+        "snow" to "Snow",
+        "forest" to "Woods and nature",
+        "lake" to "Lakes and rivers",
+        "sunset" to "Sunset and sky",
+        "city" to "City",
+        "indoor" to "Indoors",
+        "food" to "Food",
+        "drink" to "Drinks",
+        "animals" to "Animals",
+        "dog" to "Dogs",
+        "cat" to "Cats",
+        "people" to "People",
+        "selfie" to "Selfies",
+        "events" to "Events and parties",
+        "sport" to "Sport",
+        "vehicles" to "Vehicles and travel",
+        "flowers" to "Flowers and plants",
+        "documents" to "Documents",
+        "receipts" to "Receipts",
+        "screens" to "Screens and screenshots",
+        "night" to "Night",
+    )
+
+    private fun en(c: Concept) = englishSynonyms[c.id].orEmpty().split(',').map { TextNormalizer.normalize(it) }.filter { it.isNotBlank() }
+
+    private val byEnglish: Map<String, Concept> = buildMap {
+        concepts.sortedByDescending { it.labels.size }.forEach { c -> c.labels.filter { ' ' !in it }.forEach { put(TextNormalizer.normalize(it), c) } }
+        concepts.sortedByDescending { englishSynonyms[it.id]?.length ?: 0 }.forEach { c -> en(c).forEach { put(it, c) } }
+        concepts.filter { it.id in setOf("dog", "cat", "selfie", "snow", "drink", "receipts") }.forEach { c -> en(c).forEach { put(it, c) } }
+    }
+
+    /** Concetto da una parola (prima l'italiano, poi l'inglese). */
+    fun conceptForWord(normalizedWord: String): Concept? = bySynonym[normalizedWord] ?: byEnglish[normalizedWord]
+
+    /** Concetto da due parole inglesi ("living room", "golden hour"). */
+    fun conceptForPhrase(normalizedPhrase: String): Concept? = byEnglish[normalizedPhrase]
 
     /** Categorie implicite: un cane è anche un animale, un selfie ritrae anche persone. */
     private val implied: Map<String, Set<String>> = mapOf(
@@ -188,4 +253,14 @@ object Vocabulary {
     )
 
     fun italianLabel(label: String): String = translations[label.lowercase()] ?: label.lowercase()
+
+    /** Etichetta nella lingua dell'interfaccia. */
+    fun localizedLabel(label: String): String {
+        if (Lang.current == Lang.IT) return italianLabel(label)
+        return when (label) { TEXT_OCR -> "text read"; RECEIPT_OCR -> "receipt (from text)"; else -> label.lowercase() }
+    }
 }
+
+/** Nome del concetto nella lingua dell'interfaccia. */
+val Concept.name: String get() = if (Lang.current == Lang.IT) italianName else Vocabulary.englishNames[id] ?: italianName
+

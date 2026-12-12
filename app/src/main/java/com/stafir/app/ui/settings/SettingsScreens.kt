@@ -1,5 +1,7 @@
 package com.stafir.app.ui.settings
 
+import com.stafir.domain.L
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,6 +26,7 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.Landscape
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PermMedia
 import androidx.compose.material.icons.filled.Place
@@ -91,7 +94,7 @@ private fun Page(title: String, onBack: () -> Unit, content: @Composable () -> U
         topBar = {
             TopAppBar(
                 title = { Text(title) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Indietro") } },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, L("Indietro")) } },
             )
         },
     ) { p ->
@@ -157,52 +160,52 @@ fun SettingsScreen(
     val scope = rememberCoroutineScope()
     var message by remember { mutableStateOf<String?>(null) }
 
-    Page("Impostazioni", onBack) {
-        SectionTitle("Riconoscimento")
-        ToggleRow(Icons.Filled.Landscape, "Scene e oggetti", "Mare, montagna, cibo, animali, documenti…", s.recognizeScenes) { settings.setRecognizeScenes(it) }
-        ToggleRow(Icons.Filled.Place, "Luoghi", "Città, regione e paese dal GPS, senza internet", s.recognizePlaces) { settings.setRecognizePlaces(it) }
-        ToggleRow(Icons.Filled.Videocam, "Video", "3 fotogrammi chiave per ogni video", s.recognizeVideos) { settings.setRecognizeVideos(it) }
-        ToggleRow(Icons.Filled.Face, "Volti e persone", "Raggruppa le foto della stessa persona, solo sul telefono", s.recognizeFaces) {
+    Page(L("Impostazioni"), onBack) {
+        SectionTitle(L("Riconoscimento"))
+        ToggleRow(Icons.Filled.Landscape, L("Scene e oggetti"), L("Mare, montagna, cibo, animali, documenti…"), s.recognizeScenes) { settings.setRecognizeScenes(it) }
+        ToggleRow(Icons.Filled.Place, L("Luoghi"), L("Città, regione e paese dal GPS, senza internet"), s.recognizePlaces) { settings.setRecognizePlaces(it) }
+        ToggleRow(Icons.Filled.Videocam, L("Video"), L("3 fotogrammi chiave per ogni video"), s.recognizeVideos) { settings.setRecognizeVideos(it) }
+        ToggleRow(Icons.Filled.Face, L("Volti e persone"), L("Raggruppa le foto della stessa persona, solo sul telefono"), s.recognizeFaces) {
             settings.setRecognizeFaces(it)
             app.container.scheduler.scheduleAnalysis(now = false)
         }
-        ToggleRow(Icons.Filled.Description, "Testo, scontrini e documenti", "Legge le scritte nelle foto di documenti e negli screenshot, senza internet", s.recognizeText) {
+        ToggleRow(Icons.Filled.Description, L("Testo, scontrini e documenti"), L("Legge le scritte nelle foto di documenti e negli screenshot, senza internet"), s.recognizeText) {
             settings.setRecognizeText(it)
             app.container.scheduler.scheduleAnalysis(now = false)
         }
-        ToggleRow(Icons.Filled.BatteryChargingFull, "Solo in carica", "Consigliato: l'analisi automatica parte quando il telefono è in carica", s.onlyWhileCharging) {
+        ToggleRow(Icons.Filled.BatteryChargingFull, L("Solo in carica"), L("Consigliato: l'analisi automatica parte quando il telefono è in carica"), s.onlyWhileCharging) {
             settings.setOnlyWhileCharging(it)
             app.container.scheduler.scheduleAnalysis(now = false)
         }
         Row {
-            Button(onClick = { vm.analyzeNow() }) { Text("Analizza ora") }
+            Button(onClick = { vm.analyzeNow() }) { Text(L("Analizza ora")) }
             Spacer(Modifier.width(8.dp))
-            OutlinedButton(onClick = { vm.stopAnalysis() }) { Text("Ferma") }
+            OutlinedButton(onClick = { vm.stopAnalysis() }) { Text(L("Ferma")) }
         }
-        NavRow(Icons.Filled.BarChart, "Archivio e avanzamento", "Quanti file, quanto spazio, cosa è stato riconosciuto", onStats)
+        NavRow(Icons.Filled.BarChart, L("Archivio e avanzamento"), L("Quanti file, quanto spazio, cosa è stato riconosciuto"), onStats)
 
-        SectionTitle("Funzionamento in background")
+        SectionTitle(L("Funzionamento in background"))
         NavRow(
             Icons.Filled.BatteryChargingFull,
-            if (DeviceHelper.isXiaomi) "Avvio automatico e batteria (HyperOS)" else "Batteria",
-            if (tick >= 0 && DeviceHelper.isIgnoringBatteryOptimizations(ctx)) "Nessuna restrizione: ottimo" else "Da configurare: tocca qui",
+            if (DeviceHelper.isXiaomi) L("Avvio automatico e batteria (HyperOS)") else L("Batteria"),
+            if (tick >= 0 && DeviceHelper.isIgnoringBatteryOptimizations(ctx)) L("Nessuna restrizione: ottimo") else L("Da configurare: tocca qui"),
             onBatteryGuide,
         )
         if (DeviceHelper.supportsManageMedia) {
             val can = tick >= 0 && DeviceHelper.canManageMedia(ctx)
             NavRow(
                 Icons.Filled.PermMedia,
-                "Gestione contenuti multimediali",
-                if (can) "Attiva: cestino e preferiti senza conferme ripetute" else "Facoltativo: evita una conferma per ogni file spostato nel cestino",
+                L("Gestione contenuti multimediali"),
+                if (can) L("Attiva: cestino e preferiti senza conferme ripetute") else L("Facoltativo: evita una conferma per ogni file spostato nel cestino"),
             ) { DeviceHelper.launchFirst(ctx, listOf(DeviceHelper.manageMediaIntent(ctx))) }
         }
 
-        SectionTitle("Aspetto")
+        SectionTitle(L("Aspetto"))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Filled.Palette, null, tint = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.width(16.dp))
             SingleChoiceSegmentedButtonRow {
-                listOf("Sistema", "Chiaro", "Scuro").forEachIndexed { i, label ->
+                listOf(L("Sistema"), L("Chiaro"), L("Scuro")).forEachIndexed { i, label ->
                     SegmentedButton(
                         selected = s.themeMode == i,
                         onClick = { settings.setThemeMode(i) },
@@ -212,13 +215,34 @@ fun SettingsScreen(
             }
         }
 
-        SectionTitle("Privacy")
+        SectionTitle(L("Lingua"))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.Language, null, tint = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.width(16.dp))
+            val codes = listOf("auto", "it", "en")
+            SingleChoiceSegmentedButtonRow {
+                listOf(L("Automatica"), "Italiano", "English").forEachIndexed { i, label ->
+                    SegmentedButton(
+                        selected = settings.language == codes[i],
+                        onClick = {
+                            if (settings.language != codes[i]) {
+                                settings.setLanguage(codes[i], ctx)
+                                (ctx as? android.app.Activity)?.recreate()
+                            }
+                        },
+                        shape = SegmentedButtonDefaults.itemShape(i, 3),
+                    ) { Text(label) }
+                }
+            }
+        }
+
+        SectionTitle(L("Privacy"))
         Row(Modifier.padding(vertical = 8.dp)) {
             Icon(Icons.Filled.Lock, null, tint = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.width(16.dp))
             Text(
-                "Stafir non ha il permesso di accedere a internet: foto, video e risultati del riconoscimento restano sul telefono. " +
-                    "I file non vengono mai copiati, spostati o cancellati senza una tua conferma.",
+                L("Stafir non ha il permesso di accedere a internet: foto, video e risultati del riconoscimento restano sul telefono. ") +
+                    L("I file non vengono mai copiati, spostati o cancellati senza una tua conferma."),
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
@@ -230,69 +254,69 @@ fun SettingsScreen(
         ) {
             Icon(Icons.Filled.Tune, null, tint = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.width(16.dp))
-            Text("Avanzate", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Text(L("Avanzate"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
             Icon(if (advanced) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, null)
         }
         if (advanced) {
-            Text("Soglia di riconoscimento: ${(s.minConfidence * 100).toInt()}%", style = MaterialTheme.typography.titleSmall)
+            Text(L("Soglia di riconoscimento: %s%", (s.minConfidence * 100).toInt()), style = MaterialTheme.typography.titleSmall)
             Text(
-                "Più bassa = più risultati ma meno precisi. Più alta = meno risultati ma più sicuri.",
+                L("Più bassa = più risultati ma meno precisi. Più alta = meno risultati ma più sicuri."),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Slider(value = s.minConfidence, onValueChange = { settings.setMinConfidence((it * 20).toInt() / 20f) }, valueRange = 0.4f..0.9f, steps = 9)
 
             NavRow(
                 Icons.Filled.Science,
-                "Banco qualità",
-                "Misura precisione e velocità del riconoscimento sulle tue foto etichettate a mano",
+                L("Banco qualità"),
+                L("Misura precisione e velocità del riconoscimento sulle tue foto etichettate a mano"),
                 onQuality,
             )
 
-            SectionTitle("Modelli in uso")
-            ModelRow("Scene e oggetti", "Google ML Kit Image Labeling (incluso, 400+ categorie)", "CPU · TFLite/XNNPACK")
+            SectionTitle(L("Modelli in uso"))
+            ModelRow(L("Scene e oggetti"), L("Google ML Kit Image Labeling (incluso, 400+ categorie)"), L("CPU · TFLite/XNNPACK"))
             ModelRow(
-                "Volti",
-                "Google ML Kit Face Detection + FaceNet 128-d (Apache 2.0, incluso)",
-                if (FaceRecognizer.modelPresent(app)) "CPU · TFLite/XNNPACK, 4 thread" else "Modello non presente in questa build",
+                L("Volti"),
+                L("Google ML Kit Face Detection + FaceNet 128-d (Apache 2.0, incluso)"),
+                if (FaceRecognizer.modelPresent(app)) L("CPU · TFLite/XNNPACK, 4 thread") else L("Modello non presente in questa build"),
             )
-            ModelRow("Testo e scontrini", "Google ML Kit Text Recognition, alfabeto latino (incluso)", "CPU · solo foto con testo e screenshot")
-            ModelRow("Selfie", "Etichetta «selfie» + un volto grande e vicino (dai volti già trovati)", "Nessun calcolo in più")
-            ModelRow("Luoghi", "GeoNames città >15.000 abitanti (incluso)", if (app.container.geocoder.isAvailable) "Pronto" else "Dati non presenti in questa build")
-            ModelRow("Comprensione frasi", "Analizzatore italiano a regole, riconosce anche i nomi delle persone", "< 1 ms per frase")
+            ModelRow(L("Testo e scontrini"), L("Google ML Kit Text Recognition, alfabeto latino (incluso)"), L("CPU · solo foto con testo e screenshot"))
+            ModelRow(L("Selfie"), L("Etichetta «selfie» + un volto grande e vicino (dai volti già trovati)"), L("Nessun calcolo in più"))
+            ModelRow(L("Luoghi"), L("GeoNames città >15.000 abitanti (incluso)"), if (app.container.geocoder.isAvailable) L("Pronto") else L("Dati non presenti in questa build"))
+            ModelRow(L("Comprensione frasi"), L("Analizzatore italiano e inglese a regole, riconosce anche i nomi delle persone"), L("< 1 ms per frase"))
             Text(
-                "In arrivo: CLIP multilingue su NPU Hexagon per la ricerca per immagini, e piccolo modello linguistico locale. " +
-                    "Il «banco di prova» per confrontarli arriverà con le funzioni avanzate.",
+                L("In arrivo: CLIP multilingue su NPU Hexagon per la ricerca per immagini, e piccolo modello linguistico locale. ") +
+                    L("Il «banco di prova» per confrontarli arriverà con le funzioni avanzate."),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
-            SectionTitle("Manutenzione")
+            SectionTitle(L("Manutenzione"))
             Row {
                 OutlinedButton(onClick = {
                     scope.launch {
                         withContext(Dispatchers.IO) { app.container.database.mediaDao().retryFailed() }
-                        vm.analyzeNow(); message = "Riprovo i file saltati."
+                        vm.analyzeNow(); message = L("Riprovo i file saltati.")
                     }
-                }) { Text("Riprova saltati") }
+                }) { Text(L("Riprova saltati")) }
                 Spacer(Modifier.width(8.dp))
                 OutlinedButton(onClick = {
                     scope.launch {
                         withContext(Dispatchers.IO) { app.container.database.mediaDao().resetAllAnalysis() }
-                        message = "Rianalizzerò tutto l'archivio (in carica)."
+                        message = L("Rianalizzerò tutto l'archivio (in carica).")
                     }
-                }) { Text("Rianalizza tutto") }
+                }) { Text(L("Rianalizza tutto")) }
             }
             OutlinedButton(onClick = {
                 app.container.mediaSync.forceFullSyncNextTime()
                 app.requestSync(0)
-                message = "Ricostruisco l'indice dei file."
-            }) { Text("Ricostruisci indice file") }
+                message = L("Ricostruisco l'indice dei file.")
+            }) { Text(L("Ricostruisci indice file")) }
             message?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
 
-            SectionTitle("Informazioni")
-            Text("Stafir ${BuildConfigInfo.versionName(ctx)} · analisi v${AnalysisPipeline.VERSION}", style = MaterialTheme.typography.bodySmall)
-            Text("Dispositivo: ${DeviceHelper.deviceName}", style = MaterialTheme.typography.bodySmall)
+            SectionTitle(L("Informazioni"))
+            Text(L("Stafir %s · analisi v%s", BuildConfigInfo.versionName(ctx), AnalysisPipeline.VERSION), style = MaterialTheme.typography.bodySmall)
+            Text(L("Dispositivo: %s", DeviceHelper.deviceName), style = MaterialTheme.typography.bodySmall)
             Text(
-                "Icona: immagine scelta dall'autore dell'app.",
+                L("Icona: immagine scelta dall'autore dell'app."),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -320,50 +344,50 @@ fun StatsScreen(vm: GalleryViewModel, onBack: () -> Unit) {
         value = withContext(Dispatchers.IO) { dao.topLabels(30) }
     }
 
-    Page("Archivio", onBack) {
+    Page(L("Archivio"), onBack) {
         val photos = kinds.firstOrNull { !it.isVideo }
         val videos = kinds.firstOrNull { it.isVideo }
         Card(Modifier.fillMaxWidth().padding(top = 8.dp)) {
             Column(Modifier.padding(16.dp)) {
-                Text("${Format.count((photos?.count ?: 0) + (videos?.count ?: 0))} elementi", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                Text("${Format.count(photos?.count ?: 0)} foto · ${Format.bytes(photos?.bytes ?: 0)}")
-                Text("${Format.count(videos?.count ?: 0)} video · ${Format.bytes(videos?.bytes ?: 0)}")
+                Text(L("%s elementi", Format.count((photos?.count ?: 0) + (videos?.count ?: 0))), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text(L("%s foto · %s", Format.count(photos?.count ?: 0), Format.bytes(photos?.bytes ?: 0)))
+                Text(L("%s video · %s", Format.count(videos?.count ?: 0), Format.bytes(videos?.bytes ?: 0)))
                 Text(
-                    "Spazio usato da Stafir: ${Format.bytes(ctx.getDatabasePath("stafir.db").length())} (solo indice, nessuna copia dei file)",
+                    L("Spazio usato da Stafir: %s (solo indice, nessuna copia dei file)", Format.bytes(ctx.getDatabasePath("stafir.db").length())),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
-        SectionTitle("Riconoscimento")
+        SectionTitle(L("Riconoscimento"))
         LinearProgressIndicator(
             progress = { if (a.total > 0) (a.analyzed + a.failed).toFloat() / a.total else 0f },
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(Modifier.height(6.dp))
-        Text("Analizzati: ${Format.count(a.analyzed)} · Da fare: ${Format.count(a.pending)} · Saltati: ${Format.count(a.failed)}")
+        Text(L("Analizzati: %s · Da fare: %s · Saltati: %s", Format.count(a.analyzed), Format.count(a.pending), Format.count(a.failed)))
         Text(
             when {
-                a.running -> "In corso · tempo stimato: ${Format.eta(a.etaSeconds)}"
-                a.waitingForCharge -> "In attesa della ricarica · tempo stimato: ${Format.eta(a.etaSeconds)}"
-                a.pending == 0 -> "Tutto l'archivio è stato analizzato ✓"
-                else -> "In pausa"
+                a.running -> L("In corso · tempo stimato: %s", Format.eta(a.etaSeconds))
+                a.waitingForCharge -> L("In attesa della ricarica · tempo stimato: %s", Format.eta(a.etaSeconds))
+                a.pending == 0 -> L("Tutto l'archivio è stato analizzato ✓")
+                else -> L("In pausa")
             },
             style = MaterialTheme.typography.bodySmall,
         )
 
-        SectionTitle("Provenienza")
+        SectionTitle(L("Provenienza"))
         sources.forEach {
-            Text("${runCatching { Source.valueOf(it.value).italian }.getOrDefault(it.value)}: ${Format.count(it.count)}")
+            Text("${runCatching { Source.valueOf(it.value).localized }.getOrDefault(it.value)}: ${Format.count(it.count)}")
         }
 
         if (labels.isNotEmpty()) {
-            SectionTitle("Cosa c'è nel tuo archivio")
-            Text(labels.joinToString(" · ") { "${Vocabulary.italianLabel(it.value)} (${Format.count(it.count)})" }, style = MaterialTheme.typography.bodyMedium)
+            SectionTitle(L("Cosa c'è nel tuo archivio"))
+            Text(labels.joinToString(" · ") { "${Vocabulary.localizedLabel(it.value)} (${Format.count(it.count)})" }, style = MaterialTheme.typography.bodyMedium)
         }
 
         if (failed.isNotEmpty()) {
-            SectionTitle("File saltati (${failed.size})")
-            Text("Questi file non sono stati analizzati. Di solito sono danneggiati o in un formato particolare: restano comunque visibili nella galleria.", style = MaterialTheme.typography.bodySmall)
+            SectionTitle(L("File saltati (%s)", failed.size))
+            Text(L("Questi file non sono stati analizzati. Di solito sono danneggiati o in un formato particolare: restano comunque visibili nella galleria."), style = MaterialTheme.typography.bodySmall)
             failed.take(100).forEach {
                 Column(Modifier.padding(vertical = 4.dp)) {
                     Text(it.displayName, style = MaterialTheme.typography.bodyMedium)
@@ -381,43 +405,43 @@ fun BatteryGuideScreen(vm: GalleryViewModel, onBack: () -> Unit) {
     val s by vm.settings.values.collectAsStateWithLifecycle()
     val batteryOk = tick >= 0 && DeviceHelper.isIgnoringBatteryOptimizations(ctx)
 
-    Page(if (DeviceHelper.isXiaomi) "HyperOS: non fermare l'analisi" else "Batteria", onBack) {
+    Page(if (DeviceHelper.isXiaomi) L("HyperOS: non fermare l'analisi") else L("Batteria"), onBack) {
         Text(
-            "Il riconoscimento lavora in background. ${if (DeviceHelper.isXiaomi) "HyperOS" else "Il sistema"} a volte chiude le app per risparmiare batteria: " +
-                "segui questi passi una volta sola.",
+            L("Il riconoscimento lavora in background. %s a volte chiude le app per risparmiare batteria: ", if (DeviceHelper.isXiaomi) L("HyperOS") else L("Il sistema")) +
+                L("segui questi passi una volta sola."),
             style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(vertical = 8.dp),
         )
         if (DeviceHelper.isXiaomi) {
             GuideStep(
-                1, "Attiva «Avvio automatico»",
-                "Si apre la schermata di HyperOS: cerca Stafir nell'elenco e attiva l'interruttore. Poi torna qui e tocca «Fatto».",
+                1, L("Attiva «Avvio automatico»"),
+                L("Si apre la schermata di HyperOS: cerca Stafir nell'elenco e attiva l'interruttore. Poi torna qui e tocca «Fatto»."),
                 done = s.autostartConfirmed,
-                action = "Apri" to { DeviceHelper.launchFirst(ctx, DeviceHelper.autostartIntents(ctx)); Unit },
-                secondary = (if (s.autostartConfirmed) "Annulla" else "Fatto") to { vm.settings.setAutostartConfirmed(!s.autostartConfirmed); Unit },
+                action = L("Apri") to { DeviceHelper.launchFirst(ctx, DeviceHelper.autostartIntents(ctx)); Unit },
+                secondary = (if (s.autostartConfirmed) L("Annulla") else L("Fatto")) to { vm.settings.setAutostartConfirmed(!s.autostartConfirmed); Unit },
             )
         }
         GuideStep(
-            if (DeviceHelper.isXiaomi) 2 else 1, "Batteria: «Nessuna restrizione»",
-            if (DeviceHelper.isXiaomi) "Nella schermata Risparmio batteria scegli «Nessuna restrizione». Se compare una richiesta di sistema, tocca «Consenti»."
-            else "Consenti all'app di funzionare in background senza ottimizzazioni.",
+            if (DeviceHelper.isXiaomi) 2 else 1, L("Batteria: «Nessuna restrizione»"),
+            if (DeviceHelper.isXiaomi) L("Nella schermata Risparmio batteria scegli «Nessuna restrizione». Se compare una richiesta di sistema, tocca «Consenti».")
+            else L("Consenti all'app di funzionare in background senza ottimizzazioni."),
             done = batteryOk,
-            action = "Apri" to {
+            action = L("Apri") to {
                 if (DeviceHelper.isXiaomi) DeviceHelper.launchFirst(ctx, DeviceHelper.xiaomiBatteryIntents(ctx))
                 else DeviceHelper.launchFirst(ctx, listOf(DeviceHelper.batteryOptimizationIntent(ctx)))
                 Unit
             },
-            secondary = if (DeviceHelper.isXiaomi && !batteryOk) "Richiesta di sistema" to { DeviceHelper.launchFirst(ctx, listOf(DeviceHelper.batteryOptimizationIntent(ctx))); Unit } else null,
+            secondary = if (DeviceHelper.isXiaomi && !batteryOk) L("Richiesta di sistema") to { DeviceHelper.launchFirst(ctx, listOf(DeviceHelper.batteryOptimizationIntent(ctx))); Unit } else null,
         )
         if (DeviceHelper.isXiaomi) {
             GuideStep(
-                3, "Blocca Stafir nelle app recenti (facoltativo)",
-                "Apri le app recenti, tieni premuta l'anteprima di Stafir e tocca il lucchetto 🔒. Così HyperOS non la chiude pulendo la memoria.",
+                3, L("Blocca Stafir nelle app recenti (facoltativo)"),
+                L("Apri le app recenti, tieni premuta l'anteprima di Stafir e tocca il lucchetto 🔒. Così HyperOS non la chiude pulendo la memoria."),
                 done = false, action = null, secondary = null,
             )
         }
         Spacer(Modifier.height(16.dp))
         Text(
-            "Puoi verificare che funzioni: metti il telefono in carica con lo schermo spento e, dopo qualche minuto, il numero di file analizzati deve crescere.",
+            L("Puoi verificare che funzioni: metti il telefono in carica con lo schermo spento e, dopo qualche minuto, il numero di file analizzati deve crescere."),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }

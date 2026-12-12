@@ -17,7 +17,7 @@ enum class Action(val italian: String) {
  */
 data class ActionCommand(val action: Action, val target: String?, val query: String) {
     /** Es. «Crea l'album «Canada»». */
-    val title: String get() = if (target != null) "${action.italian} «$target»" else action.italian
+    val title: String get() = if (target != null) "${L(action.italian)} «$target»" else L(action.italian)
 }
 
 /**
@@ -28,19 +28,28 @@ data class ActionCommand(val action: Action, val target: String?, val query: Str
  */
 object CommandParser {
 
-    private val CREATE = setOf("crea", "creami", "fai", "fammi", "componi", "nuovo", "prepara")
-    private val PUT = setOf("aggiungi", "metti", "inserisci", "sposta", "spostami", "salva")
-    private val TRASH_VERBS = setOf("elimina", "cancella", "cestina", "butta", "rimuovi")
-    private val SHARE_VERBS = setOf("condividi", "manda", "invia", "inviami", "mandami")
-    private val REMOVE_VERBS = setOf("togli", "leva", "rimuovi")
-    private val POLITE = setOf("per", "favore", "puoi", "potresti", "mi", "ora", "adesso", "dai")
+    // Italiano e inglese
+    private val CREATE = setOf("crea", "creami", "fai", "fammi", "componi", "nuovo", "prepara",
+        "create", "make", "new", "build", "start")
+    private val PUT = setOf("aggiungi", "metti", "inserisci", "sposta", "spostami", "salva",
+        "add", "put", "move", "insert", "save", "place")
+    private val TRASH_VERBS = setOf("elimina", "cancella", "cestina", "butta", "rimuovi",
+        "delete", "trash", "erase", "bin", "remove")
+    private val SHARE_VERBS = setOf("condividi", "manda", "invia", "inviami", "mandami", "share", "send")
+    private val REMOVE_VERBS = setOf("togli", "leva", "rimuovi", "remove", "take")
+    private val FAVORITE_VERBS = setOf("favorite", "favourite", "star", "heart")
+    private val UNFAVORITE_VERBS = setOf("unfavorite", "unfavourite", "unstar")
+    private val POLITE = setOf("per", "favore", "puoi", "potresti", "mi", "ora", "adesso", "dai",
+        "please", "can", "could", "would", "you", "now", "just", "pls")
 
     /** Parole dopo cui finisce il nome dell'album o della cartella. */
-    private val NAME_END = setOf("con", "che", "usando", "contenente", "dove", "per", "e", "mettendo", "mettendoci", "dentro")
+    private val NAME_END = setOf("con", "che", "usando", "contenente", "dove", "per", "e", "mettendo", "mettendoci", "dentro",
+        "with", "containing", "using", "of", "from", "that", "where", "and", "for", "including")
     /** Parole che precedono il nome e non ne fanno parte («album chiamato Mare»). */
-    private val NAME_INTRO = setOf("chiamato", "chiamata", "nominato", "nominata", "intitolato", "intitolata", "di", "nome", "dal", "col", "il")
+    private val NAME_INTRO = setOf("chiamato", "chiamata", "nominato", "nominata", "intitolato", "intitolata", "di", "nome", "dal", "col", "il",
+        "called", "named", "titled", "the")
 
-    private val FAVORITES = Regex("""\b(?:(?:a|ai|nei|tra|fra|dai|dei|nelle|alle|dalle|in)\s+(?:i\s+|le\s+)?)?(?:preferiti|preferite|preferito|preferita)\b""", RegexOption.IGNORE_CASE)
+    private val FAVORITES = Regex("""\b(?:(?:a|ai|nei|tra|fra|dai|dei|nelle|alle|dalle|in|to|from|into|as|among)\s+(?:i\s+|le\s+|my\s+|the\s+|a\s+)?)?(?:preferiti|preferite|preferito|preferita|favorites|favourites|favorite|favourite)\b""", RegexOption.IGNORE_CASE)
 
     private data class Word(val text: String, val lower: String, val start: Int, val end: Int)
 
@@ -57,7 +66,7 @@ object CommandParser {
         val afterVerb = v + 1
 
         val albumAt = words.indexOfFirst { it.lower == "album" }
-        val folderAt = words.indexOfFirst { it.lower == "cartella" }
+        val folderAt = words.indexOfFirst { it.lower == "cartella" || it.lower == "folder" }
         val hasFavorites = FAVORITES.containsMatchIn(text)
 
         fun named(at: Int): Pair<String?, Int> = nameAfter(words, at)
@@ -79,13 +88,17 @@ object CommandParser {
                 val (name, end) = named(folderAt)
                 ActionCommand(Action.MOVE_TO_FOLDER, name, remove(text, words, listOf(0 until afterVerb, folderAt until end)))
             }
+            verb in UNFAVORITE_VERBS ->
+                ActionCommand(Action.UNFAVORITE, null, removeFavorites(remove(text, words, listOf(0 until afterVerb))))
+            verb in FAVORITE_VERBS && !hasFavorites ->
+                ActionCommand(Action.FAVORITE, null, remove(text, words, listOf(0 until afterVerb)))
             // «togli dai preferiti …»
             verb in REMOVE_VERBS && hasFavorites ->
                 ActionCommand(Action.UNFAVORITE, null, removeFavorites(remove(text, words, listOf(0 until afterVerb))))
             // «aggiungi ai preferiti …» / «metti tra i preferiti …»
-            verb in PUT && hasFavorites ->
+            (verb in PUT || verb in FAVORITE_VERBS) && hasFavorites ->
                 ActionCommand(Action.FAVORITE, null, removeFavorites(remove(text, words, listOf(0 until afterVerb))))
-            verb in TRASH_VERBS || (verb in PUT && words.any { it.lower == "cestino" }) ->
+            verb in TRASH_VERBS || (verb in PUT && words.any { it.lower in setOf("cestino", "trash", "bin") }) ->
                 ActionCommand(Action.TRASH, null, remove(text, words, listOf(0 until afterVerb)).removeTrashWords())
             verb in SHARE_VERBS ->
                 ActionCommand(Action.SHARE, null, remove(text, words, listOf(0 until afterVerb)))
@@ -126,8 +139,10 @@ object CommandParser {
         return trimFiller(sb.toString())
     }
 
-    private val LEAD_FILLER = setOf("un", "uno", "una", "l", "il", "lo", "la", "nuovo", "nuova", "con", "che", "contenente", "usando", "dentro", "mettendo", "mettendoci", "e", "tutte", "tutti")
-    private val TRAIL_FILLER = setOf("nell", "nella", "nel", "nello", "nei", "nelle", "in", "all", "alla", "al", "allo", "ai", "alle", "a", "dentro", "l", "un", "una", "e")
+    private val LEAD_FILLER = setOf("un", "uno", "una", "l", "il", "lo", "la", "nuovo", "nuova", "con", "che", "contenente", "usando", "dentro", "mettendo", "mettendoci", "e", "tutte", "tutti",
+        "a", "an", "the", "new", "with", "containing", "using", "and", "all", "of", "my", "out")
+    private val TRAIL_FILLER = setOf("nell", "nella", "nel", "nello", "nei", "nelle", "in", "all", "alla", "al", "allo", "ai", "alle", "a", "dentro", "l", "un", "una", "e",
+        "into", "to", "the", "an", "and", "my", "as", "from", "out", "of")
 
     /** Toglie le parolette rimaste all'inizio e alla fine («un … con», «… nell'»). */
     private fun trimFiller(s: String): String {
@@ -148,5 +163,5 @@ object CommandParser {
     private fun removeFavorites(s: String) = trimFiller(FAVORITES.replace(s, " "))
 
     private fun String.removeTrashWords() =
-        trimFiller(replace(Regex("""\b(?:nel|nella|in|al)\s+cestino\b""", RegexOption.IGNORE_CASE), " "))
+        trimFiller(replace(Regex("""\b(?:nel|nella|in|al|to|into)\s+(?:the\s+)?(?:cestino|trash|bin|recycle bin)\b""", RegexOption.IGNORE_CASE), " "))
 }

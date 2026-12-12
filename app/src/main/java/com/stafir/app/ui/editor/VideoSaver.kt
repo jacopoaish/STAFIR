@@ -1,5 +1,7 @@
 package com.stafir.app.ui.editor
 
+import com.stafir.domain.L
+
 import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
@@ -70,7 +72,7 @@ object VideoSaver {
      * [onProgress] riceve la percentuale (0..100).
      */
     suspend fun save(ctx: Context, original: MediaEntity, edit: VideoEdit, onProgress: (Int) -> Unit): VideoSaveResult {
-        require(edit.segments.isNotEmpty()) { "niente da salvare" }
+        require(edit.segments.isNotEmpty()) { L("niente da salvare") }
         val dir = File(ctx.cacheDir, "video").apply { mkdirs() }
         dir.listFiles()?.forEach { it.delete() } // resti di esportazioni precedenti
         val out = File(dir, "montaggio_${System.currentTimeMillis()}.mp4")

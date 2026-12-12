@@ -1,5 +1,9 @@
 package com.stafir.app.ui.editor
 
+import com.stafir.domain.key
+
+import com.stafir.domain.L
+
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Matrix
@@ -12,11 +16,11 @@ import com.stafir.domain.PhotoFilter
 
 /** Effetti "intelligenti" che usano il soggetto della foto. */
 enum class AiEffect(val italian: String) {
-    NONE("Nessuno"),
-    BLUR_BACKGROUND("Sfondo sfocato"),
-    COLOR_POP("Colore solo sul soggetto"),
-    WHITE_BACKGROUND("Sfondo bianco"),
-    TRANSPARENT_BACKGROUND("Sfondo trasparente"),
+    NONE(key("Nessuno")),
+    BLUR_BACKGROUND(key("Sfondo sfocato")),
+    COLOR_POP(key("Colore solo sul soggetto")),
+    WHITE_BACKGROUND(key("Sfondo bianco")),
+    TRANSPARENT_BACKGROUND(key("Sfondo trasparente")),
 }
 
 /** Tutte le modifiche di una foto: sono solo "istruzioni", l'originale non viene mai toccato. */

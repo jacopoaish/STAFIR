@@ -1,5 +1,7 @@
 package com.stafir.app.indexing
 
+import com.stafir.domain.L
+
 import android.graphics.Bitmap
 import com.stafir.ai.FaceRecognizer
 import com.stafir.ai.FrameLoader
@@ -55,7 +57,7 @@ class AnalysisPipeline(private val container: AppContainer) : AutoCloseable {
 
     private val textLazy = lazy { TextReader() }
     private val text by textLazy
-    val textModelName: String get() = "Lettura del testo (ML Kit, alfabeto latino)"
+    val textModelName: String get() = L("Lettura del testo (ML Kit, alfabeto latino)")
 
     /** true se la lettura del testo (scontrini, documenti, screenshot) è attiva. */
     fun ocrEnabled(s: AppSettings.Values) = s.recognizeText

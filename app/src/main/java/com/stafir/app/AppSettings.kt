@@ -58,6 +58,21 @@ class AppSettings(context: Context) {
     fun setThemeMode(v: Int) = update { putInt("themeMode", v) }
     fun setAutostartConfirmed(v: Boolean) = update { putBoolean("autostartConfirmed", v) }
 
+    /** Lingua scelta: "auto" (segue il telefono), "it" o "en". */
+    val language: String get() = prefs.getString("language", "auto") ?: "auto"
+
+    /** Imposta la lingua dell'interfaccia in base alla scelta e alla lingua del telefono. */
+    fun applyLanguage(context: Context) {
+        val sys = context.resources.configuration.locales.let { if (it.isEmpty) "it" else it[0].language }
+        com.stafir.domain.Lang.current = com.stafir.domain.Lang.detect(language, sys)
+    }
+
+    fun setLanguage(v: String, context: Context) {
+        prefs.edit().putString("language", v).apply()
+        applyLanguage(context)
+        _values.value = read()
+    }
+
     /** L'utente ha già letto che Google Lens riceve la foto. */
     var lensConfirmed: Boolean
         get() = prefs.getBoolean("lensConfirmed", false)

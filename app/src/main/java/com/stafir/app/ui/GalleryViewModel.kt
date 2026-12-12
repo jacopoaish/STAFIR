@@ -1,5 +1,7 @@
 package com.stafir.app.ui
 
+import com.stafir.domain.L
+
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -190,12 +192,12 @@ class GalleryViewModel(app: Application) : AndroidViewModel(app) {
         val notices = mutableListOf<String>()
         parsed.command?.let {
             notices += if (it.verb in RUNNABLE_VERBS) {
-                "Non ho capito bene il comando. Prova così: «crea un album Mare con le foto del mare», «metti le foto di Marco nell'album Famiglia», " +
-                    "«sposta gli screenshot nella cartella Archivio», «elimina gli screenshot del 2021», «condividi le foto di agosto», " +
-                    "«aggiungi ai preferiti i selfie». Intanto ti mostro i file."
+                L("Non ho capito bene il comando. Prova così: «crea un album Mare con le foto del mare», «metti le foto di Marco nell'album Famiglia», ") +
+                    L("«sposta gli screenshot nella cartella Archivio», «elimina gli screenshot del 2021», «condividi le foto di agosto», ") +
+                    L("«aggiungi ai preferiti i selfie». Intanto ti mostro i file.")
             } else {
-                "Ho capito il comando «${it.verb}» (${it.description}): arriverà in una prossima fase. " +
-                    "Intanto ti mostro i file a cui si applicherebbe."
+                L("Ho capito il comando «%s» (%s): arriverà in una prossima fase. ", it.verb, it.description) +
+                    L("Intanto ti mostro i file a cui si applicherebbe.")
             }
         }
         val minConf = settings.current.minConfidence
@@ -204,8 +206,8 @@ class GalleryViewModel(app: Application) : AndroidViewModel(app) {
             val words = q.freeText.joinToString(", ") { "«$it»" }
             q = q.copy(freeText = emptyList())
             count = dao.countRaw(SearchSqlBuilder.count(q, minConf))
-            notices += "Non ho trovato $words. Se è il nome di una persona, apri «Persone» e dai un nome al suo volto. " +
-                "Ecco i risultati senza ${if (parsed.freeText.size > 1) "queste parole" else "questa parola"}."
+            notices += L("Non ho trovato %s. Se è il nome di una persona, apri «Persone» e dai un nome al suo volto. ", words) +
+                L("Ecco i risultati senza %s.", if (parsed.freeText.size > 1) L("queste parole") else L("questa parola"))
         }
         _search.value = SearchUi(
             understood = parsed.explain(),
@@ -233,18 +235,18 @@ class GalleryViewModel(app: Application) : AndroidViewModel(app) {
         }
         val problem = when {
             needsName && cmd.target == null ->
-                if (cmd.action == Action.MOVE_TO_FOLDER) "Manca il nome della cartella: es. «sposta gli screenshot nella cartella Archivio»."
-                else "Manca il nome dell'album: es. «crea un album Canada con le foto in Canada»."
-            noFiles && cmd.action != Action.CREATE_ALBUM -> "Dimmi a quali file: es. «${example(cmd.action)}»."
-            !noFiles && count == 0 -> "Nessun file corrisponde: controlla la frase."
-            count > limit -> "Sono ${Format.count(count)} file: per sicurezza al massimo ${Format.count(limit)} alla volta. Restringi la ricerca (es. aggiungi l'anno)."
+                if (cmd.action == Action.MOVE_TO_FOLDER) L("Manca il nome della cartella: es. «sposta gli screenshot nella cartella Archivio».")
+                else L("Manca il nome dell'album: es. «crea un album Canada con le foto in Canada».")
+            noFiles && cmd.action != Action.CREATE_ALBUM -> L("Dimmi a quali file: es. «%s».", example(cmd.action))
+            !noFiles && count == 0 -> L("Nessun file corrisponde: controlla la frase.")
+            count > limit -> L("Sono %s file: per sicurezza al massimo %s alla volta. Restringi la ricerca (es. aggiungi l'anno).", Format.count(count), Format.count(limit))
             else -> null
         }
         val pending = PendingCommand(cmd, q, count, problem)
         val words = parsed.freeText.takeIf { it.isNotEmpty() }?.joinToString(", ") { "«$it»" }
         _search.value = SearchUi(
             understood = listOf("⚙️ ${cmd.title}") + parsed.explain(),
-            notice = words?.let { "Cerco $it nel nome dei file e nel testo delle foto." },
+            notice = words?.let { L("Cerco %s nel nome dei file e nel testo delle foto.", it) },
             resultCount = count,
             command = pending,
         )
@@ -252,12 +254,12 @@ class GalleryViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun example(a: Action) = when (a) {
-        Action.TRASH -> "elimina gli screenshot del 2021"
-        Action.SHARE -> "condividi le foto del mare di agosto"
-        Action.FAVORITE -> "aggiungi ai preferiti i selfie in Colombia"
-        Action.UNFAVORITE -> "togli dai preferiti gli screenshot"
-        Action.MOVE_TO_FOLDER -> "sposta gli screenshot nella cartella Archivio"
-        else -> "metti le foto del mare nell'album Estate"
+        Action.TRASH -> L("elimina gli screenshot del 2021")
+        Action.SHARE -> L("condividi le foto del mare di agosto")
+        Action.FAVORITE -> L("aggiungi ai preferiti i selfie in Colombia")
+        Action.UNFAVORITE -> L("togli dai preferiti gli screenshot")
+        Action.MOVE_TO_FOLDER -> L("sposta gli screenshot nella cartella Archivio")
+        else -> L("metti le foto del mare nell'album Estate")
     }
 
     // ---------- Esecuzione dei comandi ----------
@@ -287,10 +289,10 @@ class GalleryViewModel(app: Application) : AndroidViewModel(app) {
                     val (id, created) = albumDao.getOrCreate(target)
                     val added = albumDao.add(id, rows.map { it.id })
                     val text = when {
-                        created && added == 0 -> "Creato l'album «$target» (vuoto): aggiungi i file selezionandoli nella griglia"
-                        created -> "Creato l'album «$target» con ${Format.plural(added, "file", "file")}"
-                        added == rows.size -> "Aggiunti ${Format.plural(added, "file", "file")} all'album «$target»"
-                        else -> "Album «$target»: ${Format.plural(added, "file nuovo", "file nuovi")} (gli altri c'erano già)"
+                        created && added == 0 -> L("Creato l'album «%s» (vuoto): aggiungi i file selezionandoli nella griglia", target)
+                        created -> L("Creato l'album «%s» con %s", target, Format.plural(added, "file", "file"))
+                        added == rows.size -> L("Aggiunti %s all'album «%s»", Format.plural(added, "file", "file"), target)
+                        else -> L("Album «%s»: %s (gli altri c'erano già)", target, Format.plural(added, L("file nuovo"), L("file nuovi")))
                     }
                     withContext(Dispatchers.Main) { text.let { clearAll(); _effects.tryEmit(CommandEffect.OpenAlbum(id, it)) } }
                 }
@@ -312,13 +314,13 @@ class GalleryViewModel(app: Application) : AndroidViewModel(app) {
     fun commandConfirmed(ok: Boolean) {
         val (pc, rows) = awaiting ?: return
         awaiting = null
-        if (!ok) { _effects.tryEmit(CommandEffect.Message("Annullato: nessun file è stato toccato")); return }
+        if (!ok) { _effects.tryEmit(CommandEffect.Message(L("Annullato: nessun file è stato toccato"))); return }
         val n = Format.plural(rows.size, "file", "file")
         when (pc.command.action) {
-            Action.TRASH -> done("Spostati nel cestino $n (si possono recuperare dal cestino della Galleria per 30 giorni)")
-            Action.FAVORITE -> done("Aggiunti ai preferiti $n")
-            Action.UNFAVORITE -> done("Tolti dai preferiti $n")
-            Action.MOVE_TO_FOLDER -> moveFiles(pc.command.target ?: "Stafir", rows)
+            Action.TRASH -> done(L("Spostati nel cestino %s (si possono recuperare dal cestino della Galleria per 30 giorni)", n))
+            Action.FAVORITE -> done(L("Aggiunti ai preferiti %s", n))
+            Action.UNFAVORITE -> done(L("Tolti dai preferiti %s", n))
+            Action.MOVE_TO_FOLDER -> moveFiles(pc.command.target ?: L("Stafir"), rows)
             else -> Unit
         }
     }
@@ -331,13 +333,13 @@ class GalleryViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Sposta i file nella cartella Immagini/<nome> (la Galleria la mostra come album). */
     private fun moveFiles(name: String, rows: List<IdKind>) = viewModelScope.launch(Dispatchers.IO) {
-        val folder = name.replace(Regex("""[\\/:*?"<>|]"""), " ").replace(Regex("""\s+"""), " ").trim().ifEmpty { "Stafir" }
+        val folder = name.replace(Regex("""[\\/:*?"<>|]"""), " ").replace(Regex("""\s+"""), " ").trim().ifEmpty { L("Stafir") }
         val path = "Pictures/$folder/"
         val resolver = getApplication<Application>().contentResolver
         val moved = mutableListOf<Long>()
         var failed = 0
         rows.forEachIndexed { i, r ->
-            if (i % 10 == 0) _busy.value = "Sposto i file nella cartella «$folder»… ${i + 1} di ${rows.size}"
+            if (i % 10 == 0) _busy.value = L("Sposto i file nella cartella «%s»… %s di %s", folder, i + 1, rows.size)
             val values = android.content.ContentValues().apply { put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, path) }
             val ok = runCatching {
                 resolver.update(com.stafir.core.media.MediaStoreSync.contentUri(r.id, r.isVideo), values, null, null) > 0
@@ -349,8 +351,8 @@ class GalleryViewModel(app: Application) : AndroidViewModel(app) {
         dao.bumpUi()
         withContext(Dispatchers.Main) {
             done(
-                "Spostati ${Format.plural(moved.size, "file", "file")} nella cartella Immagini/$folder" +
-                    if (failed > 0) " ($failed non spostati: forse già presenti con lo stesso nome)" else "",
+                L("Spostati %s nella cartella Immagini/%s", Format.plural(moved.size, "file", "file"), folder) +
+                    if (failed > 0) L(" (%s non spostati: forse già presenti con lo stesso nome)", failed) else "",
             )
         }
     }
@@ -381,8 +383,8 @@ class GalleryViewModel(app: Application) : AndroidViewModel(app) {
         val (id, created) = albumDao.getOrCreate(name.trim())
         val added = albumDao.add(id, ids)
         dao.bumpUi()
-        val text = (if (created) "Creato l'album «${name.trim()}»: " else "Album «${name.trim()}»: ") +
-            Format.plural(added, "file aggiunto", "file aggiunti")
+        val text = (if (created) L("Creato l'album «%s»: ", name.trim()) else L("Album «%s»: ", name.trim())) +
+            Format.plural(added, L("file aggiunto"), L("file aggiunti"))
         withContext(Dispatchers.Main) { onDone(text) }
     }
 

@@ -1,5 +1,9 @@
 package com.stafir.app.ui.editor
 
+import com.stafir.domain.key
+
+import com.stafir.domain.L
+
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
@@ -112,7 +116,7 @@ import kotlinx.coroutines.withContext
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-private enum class EditorTab(val italian: String) { CROP("Ritaglia"), ADJUST("Regola"), FILTERS("Filtri"), AI("AI") }
+private enum class EditorTab(val italian: String) { CROP(key("Ritaglia")), ADJUST(key("Regola")), FILTERS(key("Filtri")), AI("AI") }
 
 /** Le regolazioni manuali, in ordine di utilità. */
 private enum class Tool(
@@ -121,25 +125,25 @@ private enum class Tool(
     val set: (Adjustments, Float) -> Adjustments,
     val min: Float = -1f,
 ) {
-    DEBLUR("Correggi sfocatura", { it.deblur }, { a, v -> a.copy(deblur = v) }, min = 0f),
-    MOTION("Correggi mosso", { it.motion }, { a, v -> a.copy(motion = v) }, min = 0f),
-    EXPOSURE("Esposizione", { it.exposure }, { a, v -> a.copy(exposure = v) }),
-    BRIGHTNESS("Luminosità", { it.brightness }, { a, v -> a.copy(brightness = v) }),
-    CONTRAST("Contrasto", { it.contrast }, { a, v -> a.copy(contrast = v) }),
-    HIGHLIGHTS("Luci", { it.highlights }, { a, v -> a.copy(highlights = v) }),
-    SHADOWS("Ombre", { it.shadows }, { a, v -> a.copy(shadows = v) }),
-    SATURATION("Saturazione", { it.saturation }, { a, v -> a.copy(saturation = v) }),
-    VIBRANCE("Vividezza", { it.vibrance }, { a, v -> a.copy(vibrance = v) }),
-    WARMTH("Temperatura", { it.warmth }, { a, v -> a.copy(warmth = v) }),
-    TINT("Tinta", { it.tint }, { a, v -> a.copy(tint = v) }),
-    FADE("Sbiadito", { it.fade }, { a, v -> a.copy(fade = v) }),
-    VIGNETTE("Vignettatura", { it.vignette }, { a, v -> a.copy(vignette = v) }),
-    SHARPNESS("Nitidezza", { it.sharpness }, { a, v -> a.copy(sharpness = v) }),
+    DEBLUR(key("Correggi sfocatura"), { it.deblur }, { a, v -> a.copy(deblur = v) }, min = 0f),
+    MOTION(key("Correggi mosso"), { it.motion }, { a, v -> a.copy(motion = v) }, min = 0f),
+    EXPOSURE(key("Esposizione"), { it.exposure }, { a, v -> a.copy(exposure = v) }),
+    BRIGHTNESS(key("Luminosità"), { it.brightness }, { a, v -> a.copy(brightness = v) }),
+    CONTRAST(key("Contrasto"), { it.contrast }, { a, v -> a.copy(contrast = v) }),
+    HIGHLIGHTS(key("Luci"), { it.highlights }, { a, v -> a.copy(highlights = v) }),
+    SHADOWS(key("Ombre"), { it.shadows }, { a, v -> a.copy(shadows = v) }),
+    SATURATION(key("Saturazione"), { it.saturation }, { a, v -> a.copy(saturation = v) }),
+    VIBRANCE(key("Vividezza"), { it.vibrance }, { a, v -> a.copy(vibrance = v) }),
+    WARMTH(key("Temperatura"), { it.warmth }, { a, v -> a.copy(warmth = v) }),
+    TINT(key("Tinta"), { it.tint }, { a, v -> a.copy(tint = v) }),
+    FADE(key("Sbiadito"), { it.fade }, { a, v -> a.copy(fade = v) }),
+    VIGNETTE(key("Vignettatura"), { it.vignette }, { a, v -> a.copy(vignette = v) }),
+    SHARPNESS(key("Nitidezza"), { it.sharpness }, { a, v -> a.copy(sharpness = v) }),
 }
 
 /** Proporzioni del ritaglio: null = libero, 0 = come la foto. */
 private val ASPECTS: List<Pair<String, Float?>> = listOf(
-    "Libero" to null, "Originale" to 0f, "1:1" to 1f, "4:3" to 4f / 3f, "3:4" to 3f / 4f, "16:9" to 16f / 9f, "9:16" to 9f / 16f,
+    L("Libero") to null, L("Originale") to 0f, "1:1" to 1f, "4:3" to 4f / 3f, "3:4" to 3f / 4f, "16:9" to 16f / 9f, "9:16" to 9f / 16f,
 )
 
 private const val PREVIEW_SIDE = 1440
@@ -167,7 +171,7 @@ fun EditorScreen(vm: GalleryViewModel, mediaId: Long, onClose: () -> Unit) {
             media = m
             source = withContext(Dispatchers.IO) { PhotoSaver.load(ctx, m.contentUri(), PREVIEW_SIDE) }
         } catch (e: Exception) {
-            loadError = "Impossibile aprire la foto per modificarla."
+            loadError = L("Impossibile aprire la foto per modificarla.")
         }
     }
 
@@ -210,12 +214,12 @@ fun EditorScreen(vm: GalleryViewModel, mediaId: Long, onClose: () -> Unit) {
     }
     suspend fun maskFor(framed: Bitmap, key: Any): Mask? {
         if (maskCache[0] == key) return maskCache[1] as Mask?
-        withContext(Dispatchers.Main) { aiStatus = "Cerco il soggetto…" }
+        withContext(Dispatchers.Main) { aiStatus = L("Cerco il soggetto…") }
         val m = segmenter.mask(EditRenderer.downscale(framed, MASK_SIDE))
         maskCache[0] = key; maskCache[1] = m
         withContext(Dispatchers.Main) {
-            aiStatus = if (m == null || m.values.none { it > 0.5f }) "Non ho trovato un soggetto in questa foto"
-            else "Soggetto trovato · modello: ${segmenter.lastModel}"
+            aiStatus = if (m == null || m.values.none { it > 0.5f }) L("Non ho trovato un soggetto in questa foto")
+            else L("Soggetto trovato · modello: %s", segmenter.lastModel)
         }
         return m
     }
@@ -267,20 +271,20 @@ fun EditorScreen(vm: GalleryViewModel, mediaId: Long, onClose: () -> Unit) {
                     runCatching { app.container.mediaSync.sync() }
                     app.container.database.mediaDao().bumpUi()
                 }
-                Toast.makeText(ctx, "Salvata una copia modificata: l'originale non è cambiato", Toast.LENGTH_LONG).show()
+                Toast.makeText(ctx, L("Salvata una copia modificata: l'originale non è cambiato"), Toast.LENGTH_LONG).show()
                 if (share) {
                     val send = Intent(Intent.ACTION_SEND).apply {
                         type = if (s.transparent) "image/png" else "image/jpeg"
                         putExtra(Intent.EXTRA_STREAM, uri)
                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }
-                    ctx.startActivity(Intent.createChooser(send, "Condividi la foto modificata"))
+                    ctx.startActivity(Intent.createChooser(send, L("Condividi la foto modificata")))
                 }
                 onClose()
             } catch (e: OutOfMemoryError) {
-                Toast.makeText(ctx, "Foto troppo grande da salvare", Toast.LENGTH_LONG).show()
+                Toast.makeText(ctx, L("Foto troppo grande da salvare"), Toast.LENGTH_LONG).show()
             } catch (e: Exception) {
-                Toast.makeText(ctx, "Salvataggio non riuscito: ${e.message ?: e.javaClass.simpleName}", Toast.LENGTH_LONG).show()
+                Toast.makeText(ctx, L("Salvataggio non riuscito: %s", e.message ?: e.javaClass.simpleName), Toast.LENGTH_LONG).show()
             } finally {
                 saving = false
             }
@@ -296,17 +300,17 @@ fun EditorScreen(vm: GalleryViewModel, mediaId: Long, onClose: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = { if (state.isEdited) askExit = true else onClose() }) {
-                Icon(Icons.Filled.Close, "Chiudi l'editor", tint = Color.White)
+                Icon(Icons.Filled.Close, L("Chiudi l'editor"), tint = Color.White)
             }
             IconButton(enabled = undo.isNotEmpty(), onClick = { redo.add(state); state = undo.removeAt(undo.lastIndex) }) {
-                Icon(Icons.AutoMirrored.Filled.Undo, "Annulla", tint = if (undo.isNotEmpty()) Color.White else Color.Gray)
+                Icon(Icons.AutoMirrored.Filled.Undo, L("Annulla"), tint = if (undo.isNotEmpty()) Color.White else Color.Gray)
             }
             IconButton(enabled = redo.isNotEmpty(), onClick = { undo.add(state); state = redo.removeAt(redo.lastIndex) }) {
-                Icon(Icons.AutoMirrored.Filled.Redo, "Ripristina", tint = if (redo.isNotEmpty()) Color.White else Color.Gray)
+                Icon(Icons.AutoMirrored.Filled.Redo, L("Ripristina"), tint = if (redo.isNotEmpty()) Color.White else Color.Gray)
             }
             Box(
                 Modifier.size(48.dp)
-                    .semantics { contentDescription = "Confronta con l'originale (tieni premuto)" }
+                    .semantics { contentDescription = L("Confronta con l'originale (tieni premuto)") }
                     .pointerInput(Unit) {
                         detectTapGestures(onPress = { showOriginal = true; tryAwaitRelease(); showOriginal = false })
                     },
@@ -315,11 +319,11 @@ fun EditorScreen(vm: GalleryViewModel, mediaId: Long, onClose: () -> Unit) {
             Spacer(Modifier.weight(1f))
             Box {
                 Button(onClick = { saveMenu = true }, enabled = !saving && source != null) {
-                    if (saving) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text("Salva")
+                    if (saving) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text(L("Salva"))
                 }
                 DropdownMenu(expanded = saveMenu, onDismissRequest = { saveMenu = false }) {
-                    DropdownMenuItem(text = { Text("Salva una copia") }, onClick = { saveMenu = false; save(share = false) })
-                    DropdownMenuItem(text = { Text("Salva e condividi…") }, onClick = { saveMenu = false; save(share = true) })
+                    DropdownMenuItem(text = { Text(L("Salva una copia")) }, onClick = { saveMenu = false; save(share = false) })
+                    DropdownMenuItem(text = { Text(L("Salva e condividi…")) }, onClick = { saveMenu = false; save(share = true) })
                 }
             }
         }
@@ -330,10 +334,10 @@ fun EditorScreen(vm: GalleryViewModel, mediaId: Long, onClose: () -> Unit) {
             when {
                 loadError != null -> Text(loadError!!, color = Color.White, textAlign = TextAlign.Center)
                 img == null -> CircularProgressIndicator()
-                showOriginal && source != null -> Image(source!!.asImageBitmap(), "Originale", Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                showOriginal && source != null -> Image(source!!.asImageBitmap(), L("Originale"), Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
                 else -> {
                     Image(
-                        img, "Anteprima della foto modificata", Modifier.fillMaxSize()
+                        img, L("Anteprima della foto modificata"), Modifier.fillMaxSize()
                             .then(if (state.transparent) Modifier.background(Color(0xFF3A3A3A)) else Modifier),
                         contentScale = ContentScale.Fit,
                     )
@@ -352,7 +356,7 @@ fun EditorScreen(vm: GalleryViewModel, mediaId: Long, onClose: () -> Unit) {
             }
             if (showOriginal) {
                 Text(
-                    "Originale", color = Color.White, fontSize = 12.sp,
+                    L("Originale"), color = Color.White, fontSize = 12.sp,
                     modifier = Modifier.align(Alignment.TopCenter).background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(8.dp))
                         .padding(horizontal = 8.dp, vertical = 2.dp),
                 )
@@ -390,7 +394,7 @@ fun EditorScreen(vm: GalleryViewModel, mediaId: Long, onClose: () -> Unit) {
                                     ImageOps.autoEnhance(px)
                                 }
                                 commit(state.copy(adjust = auto))
-                                Toast.makeText(ctx, "Foto migliorata: puoi ritoccare i valori in «Regola»", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(ctx, L("Foto migliorata: puoi ritoccare i valori in «Regola»"), Toast.LENGTH_SHORT).show()
                             }
                         },
                         onDeblur = {
@@ -398,14 +402,14 @@ fun EditorScreen(vm: GalleryViewModel, mediaId: Long, onClose: () -> Unit) {
                             commit(state.copy(adjust = state.adjust.copy(deblur = if (current > 0f) current else 0.6f)))
                             tool = Tool.DEBLUR
                             tab = EditorTab.ADJUST
-                            Toast.makeText(ctx, "Sfocatura corretta: regola l'intensità con il cursore", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(ctx, L("Sfocatura corretta: regola l'intensità con il cursore"), Toast.LENGTH_SHORT).show()
                         },
                         onMotion = {
                             val current = state.adjust.motion
                             commit(state.copy(adjust = state.adjust.copy(motion = if (current > 0f) current else 0.5f)))
                             tool = Tool.MOTION
                             tab = EditorTab.ADJUST
-                            Toast.makeText(ctx, "Mosso corretto: scegli la direzione in cui si è mossa la foto", Toast.LENGTH_LONG).show()
+                            Toast.makeText(ctx, L("Mosso corretto: scegli la direzione in cui si è mossa la foto"), Toast.LENGTH_LONG).show()
                         },
                         onEffect = { commit(state.copy(ai = it)) },
                         onLive = { live(state.copy(aiStrength = it)) }, onEnd = { endGesture() },
@@ -419,7 +423,7 @@ fun EditorScreen(vm: GalleryViewModel, mediaId: Long, onClose: () -> Unit) {
                 EditorTab.entries.forEach { t ->
                     Tab(
                         selected = tab == t, onClick = { tab = t },
-                        text = { Text(t.italian) },
+                        text = { Text(L(t.italian)) },
                         icon = {
                             Icon(
                                 when (t) {
@@ -440,10 +444,10 @@ fun EditorScreen(vm: GalleryViewModel, mediaId: Long, onClose: () -> Unit) {
     if (askExit) {
         AlertDialog(
             onDismissRequest = { askExit = false },
-            title = { Text("Uscire senza salvare?") },
-            text = { Text("Le modifiche andranno perse. La foto originale resta comunque com'era.") },
-            confirmButton = { TextButton(onClick = { askExit = false; onClose() }) { Text("Esci") } },
-            dismissButton = { TextButton(onClick = { askExit = false }) { Text("Continua a modificare") } },
+            title = { Text(L("Uscire senza salvare?")) },
+            text = { Text(L("Le modifiche andranno perse. La foto originale resta comunque com'era.")) },
+            confirmButton = { TextButton(onClick = { askExit = false; onClose() }) { Text(L("Esci")) } },
+            dismissButton = { TextButton(onClick = { askExit = false }) { Text(L("Continua a modificare")) } },
         )
     }
 }
@@ -487,11 +491,11 @@ private fun CropTools(state: EditState, imageAspect: Float, onCommit: (EditState
             IconButton(onClick = {
                 // ruotando di 90° il ritaglio non avrebbe più senso: si riparte dalla foto intera
                 onCommit(state.copy(rotation = (state.rotation + 270) % 360, crop = NRect(), cropAspect = null))
-            }) { Icon(Icons.Filled.RotateLeft, "Ruota", tint = Color.White) }
+            }) { Icon(Icons.Filled.RotateLeft, L("Ruota"), tint = Color.White) }
             IconButton(onClick = {
                 val c = state.crop
                 onCommit(state.copy(flipH = !state.flipH, crop = NRect(1 - c.right, c.top, 1 - c.left, c.bottom)))
-            }) { Icon(Icons.Filled.Flip, "Specchia", tint = Color.White) }
+            }) { Icon(Icons.Filled.Flip, L("Specchia"), tint = Color.White) }
             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(ASPECTS) { (label, aspect) ->
                     val target = if (aspect == 0f) imageAspect else aspect
@@ -505,7 +509,7 @@ private fun CropTools(state: EditState, imageAspect: Float, onCommit: (EditState
             }
         }
         ValueSlider(
-            "Raddrizza", state.straighten / 45f, -1f..1f,
+            L("Raddrizza"), state.straighten / 45f, -1f..1f,
             { onLive(state.copy(straighten = (it * 45f * 2).roundToInt() / 2f)) }, onEnd,
             display = { "${"%.1f".format(it * 45f)}°" },
         )
@@ -518,21 +522,21 @@ private fun AdjustTools(adjust: Adjustments, tool: Tool, onTool: (Tool) -> Unit,
         LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             items(Tool.entries) { t ->
                 val changed = t.get(adjust) != 0f
-                Chip(if (changed) "${t.italian} •" else t.italian, t == tool) { onTool(t) }
+                Chip(if (changed) "${L(t.italian)} •" else L(t.italian), t == tool) { onTool(t) }
             }
-            item { if (!adjust.isIdentity) TextButton(onClick = onReset) { Text("Azzera tutto") } }
+            item { if (!adjust.isIdentity) TextButton(onClick = onReset) { Text(L("Azzera tutto")) } }
         }
-        ValueSlider(tool.italian, tool.get(adjust), tool.min..1f, { onLive(tool.set(adjust, (it * 100).roundToInt() / 100f)) }, onEnd)
+        ValueSlider(L(tool.italian), tool.get(adjust), tool.min..1f, { onLive(tool.set(adjust, (it * 100).roundToInt() / 100f)) }, onEnd)
         if (tool == Tool.MOTION) {
             // direzione in cui si è mossa la foto: 0° orizzontale, 90° verticale
             ValueSlider(
-                "Direzione del mosso", adjust.motionAngle, 0f..180f,
+                L("Direzione del mosso"), adjust.motionAngle, 0f..180f,
                 { onLive(adjust.copy(motionAngle = (it / 5f).roundToInt() * 5f)) }, onEnd,
                 display = { "${directionSymbol(it)}  ${it.roundToInt()}°" },
             )
             if (adjust.motion > 0f) {
                 Text(
-                    "Prova diverse direzioni: quella giusta rende i bordi netti senza aloni.",
+                    L("Prova diverse direzioni: quella giusta rende i bordi netti senza aloni."),
                     color = Color.White.copy(alpha = 0.6f), style = MaterialTheme.typography.bodySmall,
                 )
             }
@@ -551,7 +555,7 @@ private fun FilterTools(state: EditState, thumbs: Map<PhotoFilter, ImageBitmap>,
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(end = 8.dp)) {
             items(PhotoFilter.entries) { f ->
                 Column(
-                    Modifier.width(64.dp).clickable { onPick(f) }.semantics { contentDescription = "Filtro ${f.italian}" },
+                    Modifier.width(64.dp).clickable { onPick(f) }.semantics { contentDescription = L("Filtro %s", L(f.italian)) },
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     val thumb = thumbs[f]
@@ -559,12 +563,12 @@ private fun FilterTools(state: EditState, thumbs: Map<PhotoFilter, ImageBitmap>,
                     Box(Modifier.size(56.dp).then(border).padding(2.dp).background(Color.DarkGray, RoundedCornerShape(4.dp))) {
                         if (thumb != null) Image(thumb, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                     }
-                    Text(f.italian, color = Color.White, fontSize = 10.sp, maxLines = 1, textAlign = TextAlign.Center)
+                    Text(L(f.italian), color = Color.White, fontSize = 10.sp, maxLines = 1, textAlign = TextAlign.Center)
                 }
             }
         }
         if (state.filter != PhotoFilter.ORIGINAL) {
-            ValueSlider("Intensità del filtro", state.filterStrength, 0f..1f, onLive, onEnd)
+            ValueSlider(L("Intensità del filtro"), state.filterStrength, 0f..1f, onLive, onEnd)
         }
     }
 }
@@ -585,26 +589,26 @@ private fun AiTools(
         // tutti visibili: vanno a capo invece di scorrere di lato
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             OutlinedButton(onClick = onAuto) {
-                Icon(Icons.Filled.AutoAwesome, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Migliora automaticamente")
+                Icon(Icons.Filled.AutoAwesome, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(L("Migliora automaticamente"))
             }
             OutlinedButton(onClick = onDeblur) {
-                Icon(Icons.Filled.CenterFocusStrong, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Correggi sfocatura")
+                Icon(Icons.Filled.CenterFocusStrong, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(L("Correggi sfocatura"))
             }
             OutlinedButton(onClick = onMotion) {
-                Icon(Icons.Filled.Vibration, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Correggi mosso")
+                Icon(Icons.Filled.Vibration, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(L("Correggi mosso"))
             }
         }
         LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            items(AiEffect.entries) { e -> Chip(e.italian, state.ai == e) { onEffect(e) } }
+            items(AiEffect.entries) { e -> Chip(L(e.italian), state.ai == e) { onEffect(e) } }
         }
         if (state.ai == AiEffect.BLUR_BACKGROUND) {
-            ValueSlider("Sfocatura", state.aiStrength, 0.1f..1f, onLive, onEnd)
+            ValueSlider(L("Sfocatura"), state.aiStrength, 0.1f..1f, onLive, onEnd)
             if (status != null) Text(status, color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.bodySmall)
         } else if (state.ai != AiEffect.NONE && status != null) {
             Text(status, color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.bodySmall)
         } else {
             Text(
-                "Gli effetti trovano da soli il soggetto (persona, animale, oggetto). Tutto avviene sul telefono.",
+                L("Gli effetti trovano da soli il soggetto (persona, animale, oggetto). Tutto avviene sul telefono."),
                 color = Color.White.copy(alpha = 0.6f), style = MaterialTheme.typography.bodySmall,
             )
         }
@@ -628,7 +632,7 @@ private fun CropOverlay(imageW: Float, imageH: Float, rect: NRect, aspect: Float
         // proporzioni in frazioni: (larghezza px / altezza px) / (proporzioni dell'immagine)
         val aspectFrac = aspect?.let { it / (imageW / imageH) }
         Canvas(
-            Modifier.fillMaxSize().semantics { contentDescription = "Riquadro di ritaglio" }.pointerInput(imageW, imageH, aspect, cw, ch) {
+            Modifier.fillMaxSize().semantics { contentDescription = L("Riquadro di ritaglio") }.pointerInput(imageW, imageH, aspect, cw, ch) {
                 var mode = -1 // 0..3 angolo, 4 = sposta
                 detectDragGestures(
                     onDragStart = { p ->

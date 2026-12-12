@@ -1,18 +1,24 @@
 package com.stafir.app.ui.common
 
+import com.stafir.domain.Lang
+
+import com.stafir.domain.L
+
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 object Format {
-    private val it = Locale.ITALIAN
-    private val number = NumberFormat.getIntegerInstance(it)
+    /** Lingua dell'interfaccia per numeri e date. */
+    val locale: Locale get() = if (Lang.current == Lang.IT) Locale.ITALIAN else Locale.ENGLISH
+    private val it: Locale get() = locale
+    private val number get() = NumberFormat.getIntegerInstance(it)
 
     fun count(n: Int): String = number.format(n)
 
     /** "1 risultato", "3 risultati". */
-    fun plural(n: Int, one: String, many: String): String = "${count(n)} ${if (n == 1) one else many}"
+    fun plural(n: Int, one: String, many: String): String = "${count(n)} ${L(if (n == 1) one else many)}"
     fun count(n: Long): String = number.format(n)
 
     fun bytes(b: Long): String {
@@ -46,10 +52,10 @@ object Format {
         .replaceFirstChar { c -> c.uppercase() }
 
     fun eta(seconds: Long): String = when {
-        seconds < 0 -> "calcolo in corso…"
-        seconds < 60 -> "meno di un minuto"
-        seconds < 3600 -> "circa ${seconds / 60} min"
-        seconds < 86400 -> "circa ${seconds / 3600} h ${(seconds % 3600) / 60} min"
-        else -> "circa ${seconds / 86400} giorni"
+        seconds < 0 -> L("calcolo in corso…")
+        seconds < 60 -> L("meno di un minuto")
+        seconds < 3600 -> L("circa %s min", seconds / 60)
+        seconds < 86400 -> L("circa %s h %s min", seconds / 3600, (seconds % 3600) / 60)
+        else -> L("circa %s giorni", seconds / 86400)
     }
 }

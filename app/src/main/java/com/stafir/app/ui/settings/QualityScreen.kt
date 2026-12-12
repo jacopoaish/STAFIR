@@ -1,5 +1,9 @@
 package com.stafir.app.ui.settings
 
+import com.stafir.domain.name
+
+import com.stafir.domain.L
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -55,7 +59,7 @@ import java.util.Date
 import java.util.Locale
 
 private fun pct(x: Double) = "${(x * 100).toInt()}%"
-private fun conceptName(id: String) = Vocabulary.conceptById(id)?.let { "${it.emoji} ${it.italianName}" } ?: id
+private fun conceptName(id: String) = Vocabulary.conceptById(id)?.let { "${it.emoji} ${it.name}" } ?: id
 
 /**
  * Banco qualità: misura la precisione del riconoscimento sulle foto etichettate a mano dall'utente.
@@ -77,15 +81,15 @@ fun QualityScreen(onBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Banco qualità") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Indietro") } },
+                title = { Text(L("Banco qualità")) },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, L("Indietro")) } },
             )
         },
     ) { p ->
         Column(Modifier.padding(p).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
             Text(
-                "Etichetta a mano alcune tue foto (consigliate almeno 30, di tipi diversi): Stafir confronta ciò che riconosce con le tue risposte " +
-                    "e ti dice quanto è preciso. Per aggiungere una foto: aprila, tocca ⓘ e poi «Banco qualità».",
+                L("Etichetta a mano alcune tue foto (consigliate almeno 30, di tipi diversi): Stafir confronta ciò che riconosce con le tue risposte ") +
+                    L("e ti dice quanto è preciso. Per aggiungere una foto: aprila, tocca ⓘ e poi «Banco qualità»."),
                 style = MaterialTheme.typography.bodyMedium,
             )
             Spacer(Modifier.height(12.dp))
@@ -101,7 +105,7 @@ fun QualityScreen(onBack: () -> Unit) {
                     }
                 },
                 modifier = Modifier.fillMaxWidth().height(52.dp),
-            ) { Text(if (samples.isEmpty()) "Nessuna foto nel banco" else "Misura la qualità (${samples.size} foto)") }
+            ) { Text(if (samples.isEmpty()) L("Nessuna foto nel banco") else L("Misura la qualità (%s foto)", samples.size)) }
             if (running) {
                 Spacer(Modifier.height(8.dp))
                 LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
@@ -110,19 +114,19 @@ fun QualityScreen(onBack: () -> Unit) {
             report?.let { r -> ReportView(r) }
 
             if (runs.isNotEmpty()) {
-                SectionHeader("Misure precedenti")
-                val fmt = SimpleDateFormat("d MMM HH:mm", Locale.ITALIAN)
+                SectionHeader(L("Misure precedenti"))
+                val fmt = SimpleDateFormat("d MMM HH:mm", com.stafir.app.ui.common.Format.locale)
                 runs.forEach { run ->
                     Text(
-                        "${fmt.format(Date(run.timestamp))} · soglia ${(run.threshold * 100).toInt()}% · ${run.samples} foto · " +
-                            "precisione ${pct(run.precision)} · richiamo ${pct(run.recall)} · ${run.avgMillis.toInt()} ms/foto",
+                        L("%s · soglia %s% · %s foto · ", fmt.format(Date(run.timestamp)), (run.threshold * 100).toInt(), run.samples) +
+                            L("precisione %s · richiamo %s · %s ms/foto", pct(run.precision), pct(run.recall), run.avgMillis.toInt()),
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.padding(vertical = 2.dp),
                     )
                 }
             }
 
-            SectionHeader("Foto nel banco (${samples.size})")
+            SectionHeader(L("Foto nel banco (%s)", samples.size))
             samples.forEach { s ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     AsyncImage(
@@ -133,10 +137,10 @@ fun QualityScreen(onBack: () -> Unit) {
                     )
                     Spacer(Modifier.width(12.dp))
                     Text(
-                        if (s.expected.isEmpty()) "Nessuna categoria" else s.expected.joinToString(", ") { conceptName(it) },
+                        if (s.expected.isEmpty()) L("Nessuna categoria") else s.expected.joinToString(", ") { conceptName(it) },
                         Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
                     )
-                    IconButton(onClick = { store.remove(s.mediaId) }) { Icon(Icons.Filled.Close, "Togli dal banco") }
+                    IconButton(onClick = { store.remove(s.mediaId) }) { Icon(Icons.Filled.Close, L("Togli dal banco")) }
                 }
             }
             Spacer(Modifier.height(32.dp))
@@ -157,22 +161,22 @@ private fun ReportView(r: QualityReport) {
     Spacer(Modifier.height(12.dp))
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
-            Text("Risultato su ${r.samples} foto", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(L("Risultato su %s foto", r.samples), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                Metric("Precisione", pct(r.overall.precision))
-                Metric("Richiamo", pct(r.overall.recall))
-                Metric("Perfette", if (r.samples > 0) pct(r.exactMatches.toDouble() / r.samples) else "–")
-                Metric("Tempo", "${r.avgMillis.toInt()} ms")
+                Metric(L("Precisione"), pct(r.overall.precision))
+                Metric(L("Richiamo"), pct(r.overall.recall))
+                Metric(L("Perfette"), if (r.samples > 0) pct(r.exactMatches.toDouble() / r.samples) else "–")
+                Metric(L("Tempo"), "${r.avgMillis.toInt()} ms")
             }
             Spacer(Modifier.height(8.dp))
             Text(
-                "Precisione: quando dice «c'è il mare», quante volte ha ragione. Richiamo: delle foto con il mare, quante ne trova.",
+                L("Precisione: quando dice «c'è il mare», quante volte ha ragione. Richiamo: delle foto con il mare, quante ne trova."),
                 style = MaterialTheme.typography.bodySmall,
             )
         }
     }
-    SectionHeader("Per categoria (dalla più debole)")
+    SectionHeader(L("Per categoria (dalla più debole)"))
     r.perConcept.forEach { c ->
         Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
             Text(conceptName(c.conceptId), Modifier.weight(1f))
@@ -181,7 +185,7 @@ private fun ReportView(r: QualityReport) {
     }
     val wrong = r.outcomes.filter { it.missed.isNotEmpty() || it.extra.isNotEmpty() }
     if (wrong.isNotEmpty()) {
-        SectionHeader("Dove sbaglia (${wrong.size})")
+        SectionHeader(L("Dove sbaglia (%s)", wrong.size))
         wrong.take(50).forEach { o ->
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 AsyncImage(
@@ -192,8 +196,8 @@ private fun ReportView(r: QualityReport) {
                 )
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    if (o.missed.isNotEmpty()) Text("Non trovato: " + o.missed.joinToString(", ") { conceptName(it) }, style = MaterialTheme.typography.bodySmall)
-                    if (o.extra.isNotEmpty()) Text("Visto per errore: " + o.extra.joinToString(", ") { conceptName(it) }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                    if (o.missed.isNotEmpty()) Text(L("Non trovato: ") + o.missed.joinToString(", ") { conceptName(it) }, style = MaterialTheme.typography.bodySmall)
+                    if (o.extra.isNotEmpty()) Text(L("Visto per errore: ") + o.extra.joinToString(", ") { conceptName(it) }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                 }
             }
         }

@@ -1,5 +1,7 @@
 package com.stafir.app.ui.editor
 
+import com.stafir.domain.L
+
 import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
@@ -66,7 +68,7 @@ object PhotoSaver {
         try {
             resolver.openOutputStream(uri)!!.use { out ->
                 val ok = bitmap.compress(if (png) Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG, 95, out)
-                check(ok) { "Compressione non riuscita" }
+                check(ok) { L("Compressione non riuscita") }
             }
             if (!png) copyExif(ctx, original, uri)
             resolver.update(uri, ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }, null, null)
@@ -92,7 +94,7 @@ object PhotoSaver {
                 EXIF_TAGS.forEach { tag -> from.getAttribute(tag)?.let { to.setAttribute(tag, it) } }
                 // i pixel sono già girati nel verso giusto
                 to.setAttribute(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL.toString())
-                to.setAttribute(ExifInterface.TAG_SOFTWARE, "Stafir")
+                to.setAttribute(ExifInterface.TAG_SOFTWARE, L("Stafir"))
                 to.saveAttributes()
             }
         } catch (e: Exception) {

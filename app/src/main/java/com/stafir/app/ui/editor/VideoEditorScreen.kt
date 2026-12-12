@@ -1,5 +1,7 @@
 package com.stafir.app.ui.editor
 
+import com.stafir.domain.L
+
 import android.content.Intent
 import android.content.Context
 import android.graphics.Matrix
@@ -162,7 +164,7 @@ fun VideoEditorScreen(vm: GalleryViewModel, mediaId: Long, onClose: () -> Unit) 
         if (uris.isNotEmpty()) scope.launch {
             val named = withContext(Dispatchers.IO) { uris.map { it to displayName(ctx, it) } }
             extras = extras + named
-            Toast.makeText(ctx, "Verrà unito in coda quando salvi", Toast.LENGTH_SHORT).show()
+            Toast.makeText(ctx, L("Verrà unito in coda quando salvi"), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -207,8 +209,8 @@ fun VideoEditorScreen(vm: GalleryViewModel, mediaId: Long, onClose: () -> Unit) 
                     runCatching { app.container.mediaSync.sync() }
                     app.container.database.mediaDao().bumpUi()
                 }
-                val msg = if (result.audioDropped) "Salvato un nuovo video, ma senza audio (il telefono non riusciva a convertirlo)"
-                else "Salvato un nuovo video: l'originale non è cambiato"
+                val msg = if (result.audioDropped) L("Salvato un nuovo video, ma senza audio (il telefono non riusciva a convertirlo)")
+                else L("Salvato un nuovo video: l'originale non è cambiato")
                 Toast.makeText(ctx, msg, Toast.LENGTH_LONG).show()
                 if (share) {
                     val send = Intent(Intent.ACTION_SEND).apply {
@@ -216,13 +218,13 @@ fun VideoEditorScreen(vm: GalleryViewModel, mediaId: Long, onClose: () -> Unit) 
                         putExtra(Intent.EXTRA_STREAM, result.uri)
                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }
-                    ctx.startActivity(Intent.createChooser(send, "Condividi il video"))
+                    ctx.startActivity(Intent.createChooser(send, L("Condividi il video")))
                 }
                 onClose()
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Toast.makeText(ctx, "Salvataggio non riuscito: ${e.message ?: e.javaClass.simpleName}", Toast.LENGTH_LONG).show()
+                Toast.makeText(ctx, L("Salvataggio non riuscito: %s", e.message ?: e.javaClass.simpleName), Toast.LENGTH_LONG).show()
             } finally {
                 progress = -1
             }
@@ -245,9 +247,9 @@ fun VideoEditorScreen(vm: GalleryViewModel, mediaId: Long, onClose: () -> Unit) 
                     runCatching { app.container.mediaSync.sync() }
                     app.container.database.mediaDao().bumpUi()
                 }
-                Toast.makeText(ctx, "Fotogramma salvato come foto (${formatMs(at)})", Toast.LENGTH_LONG).show()
+                Toast.makeText(ctx, L("Fotogramma salvato come foto (%s)", formatMs(at)), Toast.LENGTH_LONG).show()
             } catch (e: Exception) {
-                Toast.makeText(ctx, "Impossibile salvare il fotogramma", Toast.LENGTH_LONG).show()
+                Toast.makeText(ctx, L("Impossibile salvare il fotogramma"), Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -262,19 +264,19 @@ fun VideoEditorScreen(vm: GalleryViewModel, mediaId: Long, onClose: () -> Unit) 
     Column(Modifier.fillMaxSize().background(Color.Black)) {
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 4.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { if (edited) askExit = true else onClose() }, enabled = progress < 0) {
-                Icon(Icons.Filled.Close, "Chiudi l'editor", tint = Color.White)
+                Icon(Icons.Filled.Close, L("Chiudi l'editor"), tint = Color.White)
             }
-            Text("Modifica il video", color = Color.White, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Text(L("Modifica il video"), color = Color.White, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
             IconButton(onClick = { saveFrame() }, enabled = progress < 0) {
-                Icon(Icons.Filled.PhotoCamera, "Tieni questo fotogramma come foto", tint = Color.White)
+                Icon(Icons.Filled.PhotoCamera, L("Tieni questo fotogramma come foto"), tint = Color.White)
             }
             Box {
                 Button(onClick = { saveMenu = true }, enabled = progress < 0 && segments.sumOf { it.length } >= MIN_CLIP_MS) {
-                    if (progress >= 0) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text("Salva")
+                    if (progress >= 0) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text(L("Salva"))
                 }
                 DropdownMenu(expanded = saveMenu, onDismissRequest = { saveMenu = false }) {
-                    DropdownMenuItem(text = { Text("Salva come nuovo video") }, onClick = { saveMenu = false; save(false) })
-                    DropdownMenuItem(text = { Text("Salva e condividi…") }, onClick = { saveMenu = false; save(true) })
+                    DropdownMenuItem(text = { Text(L("Salva come nuovo video")) }, onClick = { saveMenu = false; save(false) })
+                    DropdownMenuItem(text = { Text(L("Salva e condividi…")) }, onClick = { saveMenu = false; save(true) })
                 }
             }
         }
@@ -299,7 +301,7 @@ fun VideoEditorScreen(vm: GalleryViewModel, mediaId: Long, onClose: () -> Unit) 
                     Modifier.background(Color.Black.copy(alpha = 0.75f), RoundedCornerShape(12.dp)).padding(20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Text("Salvataggio del video… $progress%", color = Color.White)
+                    Text(L("Salvataggio del video… %s%", progress), color = Color.White)
                     Spacer(Modifier.height(8.dp))
                     LinearProgressIndicator(progress = { progress / 100f }, modifier = Modifier.width(200.dp))
                 }
@@ -319,12 +321,12 @@ fun VideoEditorScreen(vm: GalleryViewModel, mediaId: Long, onClose: () -> Unit) 
                 }) {
                     Icon(
                         if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                        if (playing) "Pausa" else "Riproduci", tint = Color.White,
+                        if (playing) L("Pausa") else L("Riproduci"), tint = Color.White,
                     )
                 }
-                Text("${formatMs(position)} · tratto ${formatMs(start)} – ${formatMs(end)}", color = Color.White, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                val more = if (extras.isEmpty()) "" else " + ${extras.size} video"
-                Text("Durata ${formatMs(finalMs)}$more", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium)
+                Text(L("%s · tratto %s – %s", formatMs(position), formatMs(start), formatMs(end)), color = Color.White, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                val more = if (extras.isEmpty()) "" else L(" + %s video", extras.size)
+                Text(L("Durata %s%s", formatMs(finalMs), more), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium)
             }
             // Striscia di fotogrammi con i pezzi tolti in rosso e la barra del taglio sopra
             Box(Modifier.fillMaxWidth().height(56.dp), contentAlignment = Alignment.Center) {
@@ -358,7 +360,7 @@ fun VideoEditorScreen(vm: GalleryViewModel, mediaId: Long, onClose: () -> Unit) 
                         },
                         valueRange = 0f..duration.toFloat(),
                         colors = SliderDefaults.colors(activeTrackColor = Color.White.copy(alpha = 0.35f), inactiveTrackColor = Color.Black.copy(alpha = 0.6f)),
-                        modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Tratto da tenere" },
+                        modifier = Modifier.fillMaxWidth().semantics { contentDescription = L("Tratto da tenere") },
                     )
                 }
             }
@@ -367,17 +369,17 @@ fun VideoEditorScreen(vm: GalleryViewModel, mediaId: Long, onClose: () -> Unit) 
                 OutlinedButton(contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp), onClick = {
                     val p = player.currentPosition
                     if (end - p >= MIN_CLIP_MS) start = p
-                }) { Icon(Icons.Filled.ContentCut, null, Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)); Text("Inizio qui") }
+                }) { Icon(Icons.Filled.ContentCut, null, Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)); Text(L("Inizio qui")) }
                 OutlinedButton(contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp), onClick = {
                     val p = player.currentPosition
                     if (p - start >= MIN_CLIP_MS) end = p
-                }) { Icon(Icons.Filled.ContentCut, null, Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)); Text("Fine qui") }
+                }) { Icon(Icons.Filled.ContentCut, null, Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)); Text(L("Fine qui")) }
                 val from = cutFrom
                 OutlinedButton(contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp), onClick = {
                     val p = player.currentPosition
                     if (from == null) {
                         cutFrom = p
-                        Toast.makeText(ctx, "Vai alla fine del pezzo da togliere e premi «…fino a qui»", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(ctx, L("Vai alla fine del pezzo da togliere e premi «…fino a qui»"), Toast.LENGTH_SHORT).show()
                     } else {
                         val cut = Span(minOf(from, p), maxOf(from, p))
                         if (cut.length >= VideoCuts.MIN_PIECE_MS) cuts = VideoCuts.normalize(0, duration, cuts + cut)
@@ -385,38 +387,38 @@ fun VideoEditorScreen(vm: GalleryViewModel, mediaId: Long, onClose: () -> Unit) 
                     }
                 }) {
                     Icon(Icons.Filled.ContentCut, null, Modifier.size(16.dp)); Spacer(Modifier.width(4.dp))
-                    Text(if (from == null) "Togli da qui" else "…fino a qui")
+                    Text(if (from == null) L("Togli da qui") else L("…fino a qui"))
                 }
                 OutlinedButton(contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp), onClick = { rotation = (rotation + 90) % 360 }) {
-                    Icon(Icons.AutoMirrored.Filled.RotateRight, null, Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)); Text("Ruota")
+                    Icon(Icons.AutoMirrored.Filled.RotateRight, null, Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)); Text(L("Ruota"))
                 }
                 FilterChip(
                     selected = mute, onClick = { mute = !mute },
-                    label = { Text("Senza audio") },
+                    label = { Text(L("Senza audio")) },
                     leadingIcon = { Icon(if (mute) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp, null, Modifier.size(16.dp)) },
                     colors = chipColors(),
                 )
                 OutlinedButton(contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp), onClick = {
                     player.pause()
                     pickVideos.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
-                }) { Icon(Icons.Filled.VideoLibrary, null, Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)); Text("Unisci un altro video") }
-                TextButton(onClick = { reset() }, enabled = edited) { Text("Ripristina") }
+                }) { Icon(Icons.Filled.VideoLibrary, null, Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)); Text(L("Unisci un altro video")) }
+                TextButton(onClick = { reset() }, enabled = edited) { Text(L("Ripristina")) }
             }
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Filled.Speed, null, Modifier.size(18.dp), tint = Color.White)
-                Text("Velocità", color = Color.White, style = MaterialTheme.typography.bodyMedium)
+                Text(L("Velocità"), color = Color.White, style = MaterialTheme.typography.bodyMedium)
                 SPEEDS.forEach { (value, label) ->
                     FilterChip(selected = speed == value, onClick = { speed = value }, label = { Text(label) }, colors = chipColors())
                 }
-                if (rotation != 0) Text("  ruotato di $rotation°", color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.bodySmall)
+                if (rotation != 0) Text(L("  ruotato di %s°", rotation), color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.bodySmall)
             }
             if (cuts.isNotEmpty() || extras.isNotEmpty()) {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     cuts.forEach { c ->
                         InputChip(
                             selected = false, onClick = { cuts = cuts - c },
-                            label = { Text("Tolto ${formatMs(c.startMs)}–${formatMs(c.endMs)}") },
-                            trailingIcon = { Icon(Icons.Filled.Close, "Rimetti il pezzo", Modifier.size(16.dp)) },
+                            label = { Text(L("Tolto %s–%s", formatMs(c.startMs), formatMs(c.endMs))) },
+                            trailingIcon = { Icon(Icons.Filled.Close, L("Rimetti il pezzo"), Modifier.size(16.dp)) },
                             colors = InputChipDefaults.inputChipColors(labelColor = Color.White, trailingIconColor = Color.White),
                         )
                     }
@@ -424,7 +426,7 @@ fun VideoEditorScreen(vm: GalleryViewModel, mediaId: Long, onClose: () -> Unit) 
                         InputChip(
                             selected = false, onClick = { extras = extras - e },
                             label = { Text("+ ${e.second}", maxLines = 1) },
-                            trailingIcon = { Icon(Icons.Filled.Close, "Non unire questo video", Modifier.size(16.dp)) },
+                            trailingIcon = { Icon(Icons.Filled.Close, L("Non unire questo video"), Modifier.size(16.dp)) },
                             colors = InputChipDefaults.inputChipColors(labelColor = Color.White, trailingIconColor = Color.White),
                         )
                     }
@@ -436,10 +438,10 @@ fun VideoEditorScreen(vm: GalleryViewModel, mediaId: Long, onClose: () -> Unit) 
     if (askExit) {
         AlertDialog(
             onDismissRequest = { askExit = false },
-            title = { Text("Uscire senza salvare?") },
-            text = { Text("Le modifiche andranno perse. Il video originale resta comunque com'era.") },
-            confirmButton = { TextButton(onClick = { askExit = false; onClose() }) { Text("Esci") } },
-            dismissButton = { TextButton(onClick = { askExit = false }) { Text("Continua") } },
+            title = { Text(L("Uscire senza salvare?")) },
+            text = { Text(L("Le modifiche andranno perse. Il video originale resta comunque com'era.")) },
+            confirmButton = { TextButton(onClick = { askExit = false; onClose() }) { Text(L("Esci")) } },
+            dismissButton = { TextButton(onClick = { askExit = false }) { Text(L("Continua")) } },
         )
     }
 }

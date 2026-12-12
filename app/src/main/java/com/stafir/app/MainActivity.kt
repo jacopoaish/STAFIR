@@ -45,6 +45,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         handleIntent(intent)
         val app = application as StafirApp
+        app.container.settings.applyLanguage(this)
 
         setContent {
             val s by app.container.settings.values.collectAsStateWithLifecycle()
