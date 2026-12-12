@@ -6,13 +6,14 @@ import UniformTypeIdentifiers
 import StafirKit
 import StafirStore
 
+final class BlockingBox<T>: @unchecked Sendable { var r: Result<T, Error>? }
+
 /** Auto-verifica del fotoritocco e del montaggio video (sulla GPU e con il codificatore hardware del Mac). */
 extension SelfTest {
 
     /** Esegue codice asincrono aspettando il risultato (l'auto-verifica gira prima che l'app parta). */
     static func blocking<T: Sendable>(_ f: @escaping @Sendable () async throws -> T) throws -> T {
-        final class Box: @unchecked Sendable { var r: Result<T, Error>? }
-        let box = Box(), sem = DispatchSemaphore(value: 0)
+        let box = BlockingBox<T>(), sem = DispatchSemaphore(value: 0)
         Task.detached {
             do { box.r = .success(try await f()) } catch { box.r = .failure(error) }
             sem.signal()

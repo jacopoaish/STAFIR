@@ -253,7 +253,7 @@ private struct Timeline: View {
         GeometryReader { geo in
             let w = geo.size.width, h = geo.size.height
             let d = max(ed.edit.duration, 0.001)
-            func x(_ t: Double) -> CGFloat { CGFloat(t / d) * w }
+            let x: (Double) -> CGFloat = { CGFloat($0 / d) * w }
             ZStack(alignment: .topLeading) {
                 HStack(spacing: 0) {
                     ForEach(ed.frames.indices, id: \.self) { i in
