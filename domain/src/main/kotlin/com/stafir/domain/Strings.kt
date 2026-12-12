@@ -5,6 +5,12 @@ object Strings {
     /** Chiavi tradotte con L(variabile): il test le controlla a parte. */
     val dynamicKeys: List<String> get() = listOf("file", "foto", "selezionato", "selezionati", "risultato", "risultati") + PhotoFilter.values().map { it.italian }
 
+    /** Parole con singolare e plurale diversi in inglese ma uguali in italiano. */
+    val enPlural: Map<String, Pair<String, String>> = mapOf(
+        "file" to ("file" to "files"), "foto" to ("photo" to "photos"), "video" to ("video" to "videos"),
+        "selezionato" to ("selected" to "selected"), "selezionati" to ("selected" to "selected"),
+    )
+
     val en: Map<String, String> = mapOf(
         "Fotocamera" to "Camera", "WhatsApp" to "WhatsApp", "Telegram" to "Telegram", "Altre app di messaggi" to "Other messaging apps",
         "Screenshot" to "Screenshots", "Registrazioni schermo" to "Screen recordings", "Download" to "Downloads", "Social" to "Social",
@@ -85,7 +91,7 @@ object Strings {
         "Foto troppo grande da salvare" to "Photo too large to save",
         "Salvataggio non riuscito: %s" to "Saving failed: %s",
         "Chiudi l'editor" to "Close the editor",
-        "Annulla" to "Undo",
+        "Annulla" to "Cancel", "Annulla la modifica" to "Undo",
         "Ripristina" to "Redo",
         "Confronta con l'originale (tieni premuto)" to "Compare with the original (press and hold)",
         "Salva" to "Save",

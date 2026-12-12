@@ -303,7 +303,7 @@ fun EditorScreen(vm: GalleryViewModel, mediaId: Long, onClose: () -> Unit) {
                 Icon(Icons.Filled.Close, L("Chiudi l'editor"), tint = Color.White)
             }
             IconButton(enabled = undo.isNotEmpty(), onClick = { redo.add(state); state = undo.removeAt(undo.lastIndex) }) {
-                Icon(Icons.AutoMirrored.Filled.Undo, L("Annulla"), tint = if (undo.isNotEmpty()) Color.White else Color.Gray)
+                Icon(Icons.AutoMirrored.Filled.Undo, L("Annulla la modifica"), tint = if (undo.isNotEmpty()) Color.White else Color.Gray)
             }
             IconButton(enabled = redo.isNotEmpty(), onClick = { undo.add(state); state = redo.removeAt(redo.lastIndex) }) {
                 Icon(Icons.AutoMirrored.Filled.Redo, L("Ripristina"), tint = if (redo.isNotEmpty()) Color.White else Color.Gray)

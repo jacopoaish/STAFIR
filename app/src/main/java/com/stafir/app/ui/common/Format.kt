@@ -18,7 +18,11 @@ object Format {
     fun count(n: Int): String = number.format(n)
 
     /** "1 risultato", "3 risultati". */
-    fun plural(n: Int, one: String, many: String): String = "${count(n)} ${L(if (n == 1) one else many)}"
+    fun plural(n: Int, one: String, many: String): String {
+        val word = if (n == 1) one else many
+        val en = if (Lang.current == Lang.EN) com.stafir.domain.Strings.enPlural[word] else null
+        return "${count(n)} ${en?.let { if (n == 1) it.first else it.second } ?: L(word)}"
+    }
     fun count(n: Long): String = number.format(n)
 
     fun bytes(b: Long): String {

@@ -469,6 +469,7 @@ search "summer%s2023" 33-en-summer; EN_SUMMER=$(count_of "$(results)")
 search "dogs%sin%sRome" 34-en-dogs-rome
 search "Teodoro%sat%sthe%ssea" 35-en-person
 search "create%san%salbum%sTrips%swith%sthe%sphotos%sfrom%s2025" 36-en-command
+[ -n "$(find_node "files below" --any)" ] && log "✅ Plurale inglese corretto («files below»)" || { log "❌ Plurale inglese sbagliato"; FAIL=1; }
 [ -n "$(find_node "exact:Run" --any)" ] && log "✅ Comando in inglese riconosciuto" || { log "❌ Comando in inglese non riconosciuto"; FAIL=1; }
 restart
 if tap "Settings"; then
