@@ -163,9 +163,12 @@ final class HelpersTests: XCTestCase {
 
 final class GeocoderTests: XCTestCase {
     func testLookup() {
-        let tsv = "Rome\t41.89193\t12.51133\tIT\tLatium\nPalermo\t38.13205\t13.33561\tIT\tSicily\nBarcelona\t41.38879\t2.15899\tES\tCatalonia\n"
+        let tsv = "Rome\t41.89193\t12.51133\tIT\tLatium\nVatican City\t41.90268\t12.45414\tVA\t\nEsplugues de Llobregat\t41.37732\t2.08809\tES\tCatalonia\nPalermo\t38.13205\t13.33561\tIT\tSicily\nBarcelona\t41.38879\t2.15899\tES\tCatalonia\n"
         let g = OfflineGeocoder(tsv: tsv)
-        XCTAssertEqual(g.count, 3)
+        XCTAssertEqual(g.count, 5)
+        XCTAssertEqual(g.lookup(latitude: 41.8986, longitude: 12.4769)?.city, "Roma")
+        XCTAssertEqual(g.lookup(latitude: 41.3809, longitude: 2.1228)?.city, "Barcellona")
+        XCTAssertEqual(g.lookup(latitude: 41.9022, longitude: 12.4539)?.city, "Roma")
         XCTAssertEqual(g.lookup(latitude: 41.9028, longitude: 12.4964), Place(city: "Roma", region: "Lazio", country: "Italia", countryCode: "IT"))
         XCTAssertEqual(g.lookup(latitude: 38.1938, longitude: 13.3275)?.city, "Palermo")
         XCTAssertEqual(g.lookup(latitude: 41.3809, longitude: 2.1228)?.region, "Catalogna")

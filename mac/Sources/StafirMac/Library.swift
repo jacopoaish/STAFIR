@@ -170,13 +170,15 @@ final class LibraryScanner {
             if let cd = try? await asset.load(.creationDate), let d = try? await cd.load(.dateValue) {
                 info.created = Int64(d.timeIntervalSince1970 * 1000)
             }
-            // Posizione GPS del video (formato ISO 6709, es. "+38.1938+013.3275/")
-            if let meta = try? await asset.load(.metadata) {
-                for item in AVMetadataItem.metadataItems(from: meta, filteredByIdentifier: .quickTimeMetadataLocationISO6709)
-                    + AVMetadataItem.metadataItems(from: meta, filteredByIdentifier: .commonIdentifierLocation)
-                    + AVMetadataItem.metadataItems(from: meta, filteredByIdentifier: .quickTimeUserDataLocationISO6709) {
-                    if let s = try? await item.load(.stringValue), let ll = parseISO6709(s) { info.lat = ll.0; info.lon = ll.1; break }
-                }
+            // Posizione GPS del video (formato ISO 6709, es. "+38.1938+013.3275/"), in tutti i formati di metadati
+            var items: [AVMetadataItem] = (try? await asset.load(.metadata)) ?? []
+            if let formats = try? await asset.load(.availableMetadataFormats) {
+                for f in formats { items += (try? await asset.loadMetadata(for: f)) ?? [] }
+            }
+            for item in items {
+                let id = item.identifier?.rawValue.lowercased() ?? ""
+                guard id.contains("location") || id.contains("xyz") || id.contains("6709") else { continue }
+                if let s = try? await item.load(.stringValue), let ll = parseISO6709(s) { info.lat = ll.0; info.lon = ll.1; break }
             }
             sem.signal()
         }

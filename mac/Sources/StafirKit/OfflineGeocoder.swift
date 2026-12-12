@@ -162,6 +162,21 @@ public final class OfflineGeocoder: @unchecked Sendable {
             if best >= 0 && bestDist.squareRoot() * 111 < Double(radius) * 80 { break }
         }
         guard best >= 0 else { return nil }
+        // Una grande città conosciuta entro 12 km vince sul comune più vicino (Camp Nou → Barcellona, Pantheon → Roma).
+        var famous = -1, famousDist = Double.greatestFiniteMagnitude
+        let maxFamous = (12.0 / 111) * (12.0 / 111)
+        for da in -1...1 {
+            for db in -1...1 {
+                guard let bucket = grid[Self.cell(latitude + Double(da), longitude + Double(db))] else { continue }
+                for i32 in bucket where ItalianNames.cities[name[Int(i32)]] != nil {
+                    let i = Int(i32)
+                    let dy = Double(lat[i]) - latitude, dx = (Double(lon[i]) - longitude) * cosLat
+                    let d = dx * dx + dy * dy
+                    if d < maxFamous && d < famousDist { famousDist = d; famous = i }
+                }
+            }
+        }
+        if famous >= 0 { best = famous; bestDist = famousDist }
         let km = bestDist.squareRoot() * 111
         let code = cc[best]
         let region = admin[best].isEmpty ? nil : ItalianNames.region(admin[best])

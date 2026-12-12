@@ -33,6 +33,7 @@ final class Analyzer: @unchecked Sendable {
     struct Output {
         var result: Store.AnalysisResult
         var ms: Double
+        var debug: [String] = []
     }
 
     /** Analizza un elemento. Restituisce nil se l'immagine non si può leggere. */
@@ -79,6 +80,7 @@ final class Analyzer: @unchecked Sendable {
 
         // Volti
         var found: [FaceRecord] = []
+        var debug: [String] = []
         if faceModel != nil {
             let W = CGFloat(cg.width), H = CGFloat(cg.height)
             for f in faces.results ?? [] {
@@ -87,7 +89,10 @@ final class Analyzer: @unchecked Sendable {
                 let size = min(rect.width, rect.height)
                 let yaw = abs((f.yaw?.doubleValue ?? 0) * 180 / .pi)
                 let pitch = abs((f.pitch?.doubleValue ?? 0) * 180 / .pi)
-                if size < Self.minFacePx || yaw > 40 || pitch > 30 { continue }
+                // Volti piccoli o girati danno impronte poco affidabili; un volto grande in primo piano si tiene comunque.
+                let big = size >= 0.12 * max(W, H)
+                debug.append("volto \(Int(size)) px, girato \(Int(yaw))°/\(Int(pitch))°")
+                if size < Self.minFacePx || yaw > (big ? 55 : 40) || pitch > (big ? 45 : 30) { debug[debug.count - 1] += " scartato"; continue }
                 let roll = f.roll?.doubleValue ?? 0
                 guard let emb = embed(cg, center: CGPoint(x: rect.midX, y: rect.midY), box: max(rect.width, rect.height), roll: roll) else { continue }
                 let quality = min(Double(size / max(W, H)), 1) * (1 - yaw / 90)
@@ -97,7 +102,8 @@ final class Analyzer: @unchecked Sendable {
             }
         }
         let ms = (CFAbsoluteTimeGetCurrent() - start) * 1000
-        return Output(result: Store.AnalysisResult(labels: labels, text: clean, keywords: keywords, faces: found, place: place), ms: ms)
+        if (faces.results ?? []).isEmpty { debug.append("nessun volto visto da Vision") }
+        return Output(result: Store.AnalysisResult(labels: labels, text: clean, keywords: keywords, faces: found, place: place), ms: ms, debug: debug)
     }
 
     /** Ritaglio 160×160 del volto (raddrizzato) → impronta normalizzata. */

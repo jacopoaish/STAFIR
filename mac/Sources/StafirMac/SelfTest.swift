@@ -1,5 +1,6 @@
 import Foundation
 import AppKit
+import SwiftUI
 import StafirKit
 import StafirStore
 
@@ -76,6 +77,9 @@ enum SelfTest {
         note("Raggruppamento dei volti: \(ms(since: t)) ms")
         reload()
 
+        for (m, o) in zip(pending, outputs) where m.name.hasPrefix("IMG_202503") {
+            note("Volti in \(m.name): " + (o?.debug.joined(separator: "; ") ?? "—"))
+        }
         for name in byName.keys.sorted() {
             guard let m = byName[name] else { continue }
             let labels = try store.labels(m.id).prefix(6).map { "\(Vocabulary.italianLabel($0.label)) \(Int($0.confidence * 100))%" }
@@ -174,6 +178,9 @@ enum UIShots {
 
     static func run(_ m: AppModel) async {
         m.usePhotos = false
+        try? await Task.sleep(nanoseconds: 3_000_000_000)
+        NSApp.activate(ignoringOtherApps: true)
+        _ = window()
         await shot("01-libreria", wait: 4)
         await search(m, "cani", "02-cerca-cani")
         await search(m, "scontrini", "03-cerca-scontrini")
@@ -196,6 +203,24 @@ enum UIShots {
         NSApp.terminate(nil)
     }
 
+    static var own: NSWindow?
+
+    /** La finestra dell'app; se SwiftUI non l'ha aperta (avvio dal Terminale della CI) ne apre una con la stessa interfaccia. */
+    static func window() -> NSWindow {
+        if let w = NSApp.windows.filter({ $0.isVisible && $0.frame.width > 500 }).max(by: { $0.frame.width < $1.frame.width }) { return w }
+        if let own { return own }
+        print("finestre: " + NSApp.windows.map { "\($0.className) \(Int($0.frame.width))×\(Int($0.frame.height)) visibile=\($0.isVisible)" }.joined(separator: ", "))
+        let host = NSHostingController(rootView: ContentView().environmentObject(Shared.model).frame(width: 1300, height: 850))
+        host.sceneBridgingOptions = [.toolbars, .title]
+        let w = NSWindow(contentViewController: host)
+        w.styleMask = [.titled, .closable, .resizable, .miniaturizable, .fullSizeContentView]
+        w.setContentSize(NSSize(width: 1300, height: 850))
+        w.center()
+        w.makeKeyAndOrderFront(nil)
+        own = w
+        return w
+    }
+
     static func search(_ m: AppModel, _ text: String, _ name: String) async {
         if !m.showsGrid { m.sidebar = .library }
         m.searchText = text
@@ -205,9 +230,9 @@ enum UIShots {
 
     static func shot(_ name: String, wait: Double = 1.5) async {
         try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
-        guard let out = outDir,
-              let w = NSApp.windows.filter({ $0.isVisible && $0.frame.width > 500 }).max(by: { $0.frame.width < $1.frame.width }),
-              let content = w.contentView else { print("nessuna finestra per \(name)"); return }
+        guard let out = outDir else { return }
+        let w = window()
+        guard let content = w.contentView else { print("nessuna finestra per \(name)"); return }
         let view = content.superview ?? content
         guard let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }
         view.cacheDisplay(in: view.bounds, to: rep)
