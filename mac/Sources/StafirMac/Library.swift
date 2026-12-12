@@ -132,6 +132,7 @@ final class LibraryScanner {
             let info = videoInfo(u)
             duration = info.durationMs; w = info.width; h = info.height; date = info.created
             lat = info.lat; lon = info.lon
+            if lat == nil, let ll = VideoLocation.read(u) { lat = ll.0; lon = ll.1 }
         }
         if date == nil { date = FileNameDates.parse(name) }
         let taken = date ?? Int64((v?.creationDate ?? modified).timeIntervalSince1970 * 1000)
@@ -148,13 +149,6 @@ final class LibraryScanner {
         var lat: Double? = nil, lon: Double? = nil
     }
 
-    static func parseISO6709(_ s: String) -> (Double, Double)? {
-        let re = try! NSRegularExpression(pattern: "^([+-]\\d+(?:\\.\\d+)?)([+-]\\d+(?:\\.\\d+)?)")
-        guard let m = re.firstMatch(in: s, range: NSRange(s.startIndex..., in: s)),
-              let a = Range(m.range(at: 1), in: s), let b = Range(m.range(at: 2), in: s),
-              let la = Double(s[a]), let lo = Double(s[b]) else { return nil }
-        return (la, lo)
-    }
 
     /** Durata, dimensioni e data di un video (lettura veloce dei metadati). */
     static func videoInfo(_ u: URL) -> VideoInfo {
@@ -178,7 +172,7 @@ final class LibraryScanner {
             for item in items {
                 let id = item.identifier?.rawValue.lowercased() ?? ""
                 guard id.contains("location") || id.contains("xyz") || id.contains("6709") else { continue }
-                if let s = try? await item.load(.stringValue), let ll = parseISO6709(s) { info.lat = ll.0; info.lon = ll.1; break }
+                if let s = try? await item.load(.stringValue), let ll = VideoLocation.parseISO6709(s) { info.lat = ll.0; info.lon = ll.1; break }
             }
             sem.signal()
         }

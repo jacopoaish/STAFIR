@@ -215,6 +215,7 @@ enum UIShots {
         let w = NSWindow(contentViewController: host)
         w.styleMask = [.titled, .closable, .resizable, .miniaturizable, .fullSizeContentView]
         w.setContentSize(NSSize(width: 1300, height: 850))
+        w.title = "Stafir"
         w.center()
         w.makeKeyAndOrderFront(nil)
         own = w

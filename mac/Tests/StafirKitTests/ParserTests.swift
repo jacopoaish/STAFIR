@@ -176,3 +176,14 @@ final class GeocoderTests: XCTestCase {
         XCTAssertNil(g.lookup(latitude: 0, longitude: 0))
     }
 }
+
+final class VideoLocationTests: XCTestCase {
+    func testFixtureVideo() throws {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../tools/smoke/fixtures/VID_20230815_102000.mp4")
+        let ll = try XCTUnwrap(VideoLocation.read(url))
+        XCTAssertEqual(ll.0, 38.1938, accuracy: 0.0001)
+        XCTAssertEqual(ll.1, 13.3275, accuracy: 0.0001)
+        XCTAssertNil(VideoLocation.read(url.deletingLastPathComponent().appendingPathComponent("IMG_20240502_173000.jpg")))
+        XCTAssertEqual(VideoLocation.parseISO6709("-33.8688+151.2093+012.000/")?.1, 151.2093)
+    }
+}
