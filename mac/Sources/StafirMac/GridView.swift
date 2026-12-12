@@ -82,7 +82,7 @@ struct CommandCard: View {
             Image(systemName: icon).font(.title2).foregroundStyle(Color.accentColor)
             VStack(alignment: .leading, spacing: 2) {
                 Text(pending.command.title).font(.headline)
-                Text(pending.count == 0 ? L("Nessun elemento corrisponde") : "Su \(Fmt.count(pending.count, "elemento", "elementi"))")
+                Text(pending.count == 0 ? L("Nessun elemento corrisponde") : L("Su %@", Fmt.count(pending.count, "elemento", "elementi")))
                     .foregroundStyle(.secondary)
                 if pending.command.action == .trash {
                     Text(L("I file finiscono nel Cestino; le foto della libreria Foto in «Eliminati di recente».")).font(.caption).foregroundStyle(.secondary)

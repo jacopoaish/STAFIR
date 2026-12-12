@@ -100,7 +100,7 @@ public enum Strings {
         "Prova con parole diverse: «cani al mare», «scontrini di marzo», «video dell'estate scorsa».": "Try different words: «dogs at the beach», «receipts from March», «videos from last summer».",
         "Nessun elemento corrisponde": "Nothing matches",
         "I file finiscono nel Cestino; le foto della libreria Foto in «Eliminati di recente».": "Files go to the Trash; Photos library items to «Recently Deleted».",
-        "Esegui": "Run",
+        "Esegui": "Run", "Su %@": "On %@",
         "Aggiungi %@ a un album": "Add %@ to an album",
         "Crea": "Create",
         // Menu contestuale

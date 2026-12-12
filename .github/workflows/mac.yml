@@ -99,7 +99,7 @@ jobs:
         run: |
           set +e
           for x in "" -wal -shm; do [ -f out/verifica/selftest.sqlite$x ] && cp out/verifica/selftest.sqlite$x out/verifica/selftest-en.sqlite$x; done
-          out/Stafir.app/Contents/MacOS/Stafir --ui-shots out/verifica/selftest.sqlite out/verifica/schermate &
+          out/Stafir.app/Contents/MacOS/Stafir --lang it --ui-shots out/verifica/selftest.sqlite out/verifica/schermate &
           PID=$!
           for i in $(seq 1 90); do kill -0 $PID 2>/dev/null || break; sleep 1; done
           kill $PID 2>/dev/null
