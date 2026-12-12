@@ -1,4 +1,5 @@
 import Foundation
+import StafirKit
 
 /** Dove trovare i file inclusi nell'app (dati geografici, modello dei volti) e dove salvare il catalogo. */
 enum AppPaths {
