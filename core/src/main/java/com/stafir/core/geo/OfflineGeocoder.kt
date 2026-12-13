@@ -97,37 +97,11 @@ class OfflineGeocoder(private val context: Context) {
     }
 }
 
-/** Nomi italiani per luoghi che GeoNames riporta in inglese. */
+/** Nomi italiani per luoghi che GeoNames riporta in inglese (l'elenco sta in [com.stafir.domain.PlaceNames]). */
 object ItalianNames {
-    private val regions = mapOf(
-        "Lombardy" to "Lombardia", "Piedmont" to "Piemonte", "Apulia" to "Puglia", "Sardinia" to "Sardegna",
-        "Sicily" to "Sicilia", "Tuscany" to "Toscana", "Aosta Valley" to "Valle d'Aosta",
-        "Trentino-Alto Adige" to "Trentino-Alto Adige", "Friuli Venezia Giulia" to "Friuli-Venezia Giulia",
-        "Emilia-Romagna" to "Emilia-Romagna", "Latium" to "Lazio", "The Marches" to "Marche",
-        "Bavaria" to "Baviera", "Catalonia" to "Catalogna", "Andalusia" to "Andalusia", "Brittany" to "Bretagna",
-        "Normandy" to "Normandia", "Provence-Alpes-Côte d'Azur" to "Provenza-Alpi-Costa Azzurra",
-        "Corsica" to "Corsica", "Canary Islands" to "Canarie", "Balearic Islands" to "Baleari",
-        "Crete" to "Creta", "England" to "Inghilterra", "Scotland" to "Scozia", "Wales" to "Galles",
-        "Ile-de-France" to "Île-de-France", "Île-de-France" to "Île-de-France",
-    )
-    private val cities = mapOf(
-        "Rome" to "Roma", "Milan" to "Milano", "Naples" to "Napoli", "Turin" to "Torino", "Florence" to "Firenze",
-        "Venice" to "Venezia", "Genoa" to "Genova", "Padua" to "Padova", "Syracuse" to "Siracusa", "Mantua" to "Mantova",
-        "Leghorn" to "Livorno", "London" to "Londra", "Paris" to "Parigi", "Munich" to "Monaco di Baviera",
-        "Lisbon" to "Lisbona", "Athens" to "Atene", "Barcelona" to "Barcellona", "Seville" to "Siviglia",
-        "Brussels" to "Bruxelles", "Geneva" to "Ginevra", "Zurich" to "Zurigo", "Moscow" to "Mosca",
-        "New York City" to "New York", "Berlin" to "Berlino", "Prague" to "Praga", "Warsaw" to "Varsavia",
-        "Copenhagen" to "Copenaghen", "Stockholm" to "Stoccolma", "Edinburgh" to "Edimburgo", "Marseille" to "Marsiglia",
-        "Nice" to "Nizza", "Cologne" to "Colonia", "Hamburg" to "Amburgo", "Beijing" to "Pechino", "Cairo" to "Il Cairo",
-        "Vienna" to "Vienna", "Lyon" to "Lione", "Bern" to "Berna", "Lucerne" to "Lucerna", "Dubrovnik" to "Ragusa (Dubrovnik)",
-        "Split" to "Spalato", "Ljubljana" to "Lubiana", "Nuremberg" to "Norimberga", "The Hague" to "L'Aia",
-        "Bucharest" to "Bucarest", "Belgrade" to "Belgrado", "Istanbul" to "Istanbul", "Saint Petersburg" to "San Pietroburgo",
-    )
+    fun region(name: String): String = com.stafir.domain.PlaceNames.region(name)
+    fun city(name: String): String = com.stafir.domain.PlaceNames.city(name)
 
-    fun region(name: String): String = regions[name] ?: name
-    fun city(name: String): String = cities[name] ?: name
-
-    /** Alias per la ricerca: anche il nome inglese porta al luogo italiano. */
-    val searchAliases: Map<String, String> = cities.entries.associate { it.key to it.value } +
-        regions.entries.associate { it.key to it.value }
+    /** Alias per la ricerca: anche il nome inglese porta al luogo italiano (città, regioni e paesi). */
+    val searchAliases: Map<String, String> get() = com.stafir.domain.PlaceNames.searchAliases
 }

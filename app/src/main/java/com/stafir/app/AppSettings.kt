@@ -15,6 +15,7 @@ class AppSettings(context: Context) {
         val recognizePlaces: Boolean,
         val recognizeVideos: Boolean,
         val recognizeFaces: Boolean,
+        val recognizeText: Boolean,
         val onlyWhileCharging: Boolean,
         val minConfidence: Float,
         val gridColumns: Int,
@@ -32,6 +33,7 @@ class AppSettings(context: Context) {
         recognizePlaces = prefs.getBoolean("recognizePlaces", true),
         recognizeVideos = prefs.getBoolean("recognizeVideos", true),
         recognizeFaces = prefs.getBoolean("recognizeFaces", true),
+        recognizeText = prefs.getBoolean("recognizeText", true),
         onlyWhileCharging = prefs.getBoolean("onlyWhileCharging", true),
         minConfidence = prefs.getFloat("minConfidence", 0.6f),
         gridColumns = prefs.getInt("gridColumns", 4),
@@ -49,11 +51,32 @@ class AppSettings(context: Context) {
     fun setRecognizePlaces(v: Boolean) = update { putBoolean("recognizePlaces", v) }
     fun setRecognizeVideos(v: Boolean) = update { putBoolean("recognizeVideos", v) }
     fun setRecognizeFaces(v: Boolean) = update { putBoolean("recognizeFaces", v) }
+    fun setRecognizeText(v: Boolean) = update { putBoolean("recognizeText", v) }
     fun setOnlyWhileCharging(v: Boolean) = update { putBoolean("onlyWhileCharging", v) }
     fun setMinConfidence(v: Float) = update { putFloat("minConfidence", v) }
-    fun setGridColumns(v: Int) = update { putInt("gridColumns", v.coerceIn(2, 7)) }
+    fun setGridColumns(v: Int) = update { putInt("gridColumns", v.coerceIn(MIN_COLUMNS, MAX_COLUMNS)) }
     fun setThemeMode(v: Int) = update { putInt("themeMode", v) }
     fun setAutostartConfirmed(v: Boolean) = update { putBoolean("autostartConfirmed", v) }
+
+    /** Lingua scelta: "auto" (segue il telefono), "it" o "en". */
+    val language: String get() = prefs.getString("language", "auto") ?: "auto"
+
+    /** Imposta la lingua dell'interfaccia in base alla scelta e alla lingua del telefono. */
+    fun applyLanguage(context: Context) {
+        val sys = context.resources.configuration.locales.let { if (it.isEmpty) "it" else it[0].language }
+        com.stafir.domain.Lang.current = com.stafir.domain.Lang.detect(language, sys)
+    }
+
+    fun setLanguage(v: String, context: Context) {
+        prefs.edit().putString("language", v).apply()
+        applyLanguage(context)
+        _values.value = read()
+    }
+
+    /** L'utente ha già letto che Google Lens riceve la foto. */
+    var lensConfirmed: Boolean
+        get() = prefs.getBoolean("lensConfirmed", false)
+        set(v) { prefs.edit().putBoolean("lensConfirmed", v).apply() }
 
     // --- Stato dell'analisi (per accorgersi se il sistema l'ha interrotta) ---
     var analysisHeartbeat: Long
@@ -66,4 +89,10 @@ class AppSettings(context: Context) {
     var analysisRate: Float
         get() = prefs.getFloat("analysisRate", 0f)
         set(v) { prefs.edit().putFloat("analysisRate", v).apply() }
+
+    companion object {
+        /** Pizzicando: da 1 foto per riga (grandissime) a 8 per riga (piccolissime). */
+        const val MIN_COLUMNS = 1
+        const val MAX_COLUMNS = 8
+    }
 }

@@ -15,10 +15,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import com.stafir.app.ui.editor.MediaEditorRoute
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.stafir.app.system.Permissions
 import com.stafir.app.ui.GalleryViewModel
+import com.stafir.app.ui.albums.AlbumScreen
+import com.stafir.app.ui.albums.AlbumsScreen
 import com.stafir.app.ui.home.HomeScreen
 import com.stafir.app.ui.onboarding.OnboardingScreen
 import com.stafir.app.ui.people.PeopleScreen
@@ -42,6 +45,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         handleIntent(intent)
         val app = application as StafirApp
+        app.container.settings.applyLanguage(this)
 
         setContent {
             val s by app.container.settings.values.collectAsStateWithLifecycle()
@@ -71,6 +75,28 @@ class MainActivity : ComponentActivity() {
                             onStats = { nav.navigate("stats") },
                             onBatteryGuide = { nav.navigate("battery") },
                             onPeople = { nav.navigate("people") },
+                            onAlbums = { nav.navigate("albums") },
+                            onAlbum = { id -> nav.navigate("album/$id") },
+                        )
+                    }
+                    composable("albums") {
+                        AlbumsScreen(vm = gallery, onBack = { nav.popBackStack() }, onAlbum = { id -> nav.navigate("album/$id") })
+                    }
+                    composable("album/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { entry ->
+                        val id = entry.arguments?.getLong("id") ?: 0L
+                        AlbumScreen(vm = gallery, albumId = id, onBack = { nav.popBackStack() }, onOpen = { index -> nav.navigate("album/$id/viewer/$index") })
+                    }
+                    composable(
+                        "album/{id}/viewer/{index}",
+                        arguments = listOf(navArgument("id") { type = NavType.LongType }, navArgument("index") { type = NavType.IntType }),
+                    ) { entry ->
+                        ViewerScreen(
+                            vm = gallery,
+                            startIndex = entry.arguments?.getInt("index") ?: 0,
+                            onBack = { nav.popBackStack() },
+                            onPerson = { other -> nav.navigate("person/$other") },
+                            albumId = entry.arguments?.getLong("id") ?: 0L,
+                            onEdit = { mediaId -> nav.navigate("edit/$mediaId") },
                         )
                     }
                     composable(
@@ -82,7 +108,11 @@ class MainActivity : ComponentActivity() {
                             startIndex = entry.arguments?.getInt("index") ?: 0,
                             onBack = { nav.popBackStack() },
                             onPerson = { id -> nav.navigate("person/$id") },
+                            onEdit = { id -> nav.navigate("edit/$id") },
                         )
+                    }
+                    composable("edit/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { entry ->
+                        MediaEditorRoute(vm = gallery, mediaId = entry.arguments?.getLong("id") ?: 0L, onClose = { nav.popBackStack() })
                     }
                     composable("people") {
                         PeopleScreen(vm = gallery, onBack = { nav.popBackStack() }, onPerson = { id -> nav.navigate("person/$id") })
@@ -110,6 +140,7 @@ class MainActivity : ComponentActivity() {
                             onBack = { nav.popBackStack() },
                             onPerson = { other -> if (other == id) nav.popBackStack() else nav.navigate("person/$other") },
                             personId = id,
+                            onEdit = { mediaId -> nav.navigate("edit/$mediaId") },
                         )
                     }
                     composable("settings") {

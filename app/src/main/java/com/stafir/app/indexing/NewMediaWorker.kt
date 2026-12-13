@@ -15,7 +15,7 @@ class NewMediaWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
         return try {
             container.mediaSync.sync()
             val st = container.settings.current
-            val pending = container.database.mediaDao().pendingCount(st.recognizeVideos, if (st.recognizeFaces) AnalysisPipeline.FACES_VERSION else 0)
+            val pending = container.database.mediaDao().pendingCount(st.recognizeVideos, if (st.recognizeFaces) AnalysisPipeline.FACES_VERSION else 0, AnalysisPipeline.ocrVersion(st), AnalysisPipeline.textLabels)
             if (pending > 0 && container.settings.current.onboardingDone) {
                 container.scheduler.scheduleAnalysis(now = false)
             }

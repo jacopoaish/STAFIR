@@ -25,7 +25,7 @@ class ItalianQueryParserTest {
 
     @Test fun receiptsInRomeIn2024() {
         val q = parser.parse("scontrini di ristoranti a Roma nel 2024")
-        assertEquals(listOf("documents"), q.concepts.map { it.id })
+        assertEquals(listOf("receipts"), q.concepts.map { it.id })
         assertEquals(listOf(PlaceFilter(PlaceLevel.CITY, "Roma")), q.places)
         assertEquals(ms(2024, 1, 1), q.dateRange!!.fromMs)
         assertEquals(ms(2025, 1, 1), q.dateRange!!.toMs)
@@ -133,5 +133,22 @@ class ItalianQueryParserTest {
         assertEquals(setOf(1L, 2L), q2.people.map { it.id }.toSet())
         assertEquals(listOf(PlaceFilter(PlaceLevel.CITY, "Roma")), q2.places)
         assertTrue(q2.explain().contains("👤 Marco"))
+    }
+
+    @Test fun detailedRequests() {
+        val q = parser.parse("selfie col mare dietro")
+        assertEquals(setOf("selfie", "sea"), q.concepts.map { it.id }.toSet())
+        assertTrue(q.freeText.isEmpty())
+        val q2 = parser.parse("selfie con le montagne dietro")
+        assertEquals(setOf("selfie", "mountain"), q2.concepts.map { it.id }.toSet())
+        assertTrue(q2.freeText.isEmpty())
+        assertEquals(listOf("receipts"), parser.parse("tutti gli scontrini").concepts.map { it.id })
+        val world = ItalianQueryParser(
+            PlaceDirectory.of(listOf(PlaceFilter(PlaceLevel.COUNTRY, "Colombia"), PlaceFilter(PlaceLevel.COUNTRY, "Canada"))), zone,
+        ) { today }
+        val q3 = world.parse("foto in Colombia")
+        assertEquals(listOf(PlaceFilter(PlaceLevel.COUNTRY, "Colombia")), q3.places)
+        assertEquals(MediaTypeFilter.PHOTOS, q3.mediaType)
+        assertEquals(listOf(PlaceFilter(PlaceLevel.COUNTRY, "Canada")), world.parse("selfie in canada").places)
     }
 }

@@ -18,6 +18,9 @@ enum class Source(val italian: String) {
     SOCIAL("Social"),
     EDITED("Modificate"),
     OTHER("Altro");
+
+    /** Nome nella lingua dell'interfaccia. */
+    val localized: String get() = L(italian)
 }
 
 /** Intervallo di date in millisecondi epoch, estremi inclusi/esclusi: [fromMs, toMs). */
@@ -51,10 +54,12 @@ data class SearchQuery(
     val favoritesOnly: Boolean = false,
     val freeText: List<String> = emptyList(),
     val command: CommandIntent? = null,
+    /** Solo i file di questo album di Stafir. */
+    val albumId: Long? = null,
 ) {
     val isEmpty: Boolean
         get() = mediaType == MediaTypeFilter.ANY && dateRange == null && sources.isEmpty() &&
-            places.isEmpty() && people.isEmpty() && concepts.isEmpty() && !favoritesOnly && freeText.isEmpty()
+            places.isEmpty() && people.isEmpty() && concepts.isEmpty() && !favoritesOnly && freeText.isEmpty() && albumId == null
 
     /** Unisce due ricerche (es. testo scritto + filtri toccati). */
     fun mergedWith(other: SearchQuery): SearchQuery = SearchQuery(
@@ -67,22 +72,23 @@ data class SearchQuery(
         favoritesOnly = favoritesOnly || other.favoritesOnly,
         freeText = (freeText + other.freeText).distinct(),
         command = command ?: other.command,
+        albumId = other.albumId ?: albumId,
     )
 
     /** Spiegazione leggibile di cosa è stato capito, mostrata come "Ho capito: ...". */
     fun explain(): List<String> = buildList {
-        command?.let { add("⚙️ Comando: ${it.verb}") }
+        command?.let { add("⚙️ " + L("Comando: %s", it.verb)) }
         when (mediaType) {
-            MediaTypeFilter.PHOTOS -> add("Solo foto")
-            MediaTypeFilter.VIDEOS -> add("Solo video")
+            MediaTypeFilter.PHOTOS -> add(L("Solo foto"))
+            MediaTypeFilter.VIDEOS -> add(L("Solo video"))
             MediaTypeFilter.ANY -> {}
         }
         people.forEach { add("👤 ${it.name}") }
-        concepts.forEach { add(it.italianName) }
-        places.forEach { add("📍 ${it.value}") }
+        concepts.forEach { add(it.name) }
+        places.forEach { add("📍 ${PlaceNames.display(it.value)}") }
         dateRange?.let { add("📅 ${it.label}") }
-        sources.forEach { add("Da ${it.italian}") }
-        if (favoritesOnly) add("★ Preferiti")
+        sources.forEach { add(L("Da %s", it.localized)) }
+        if (favoritesOnly) add("★ " + L("Preferiti"))
         freeText.forEach { add("\"$it\"") }
     }
 }

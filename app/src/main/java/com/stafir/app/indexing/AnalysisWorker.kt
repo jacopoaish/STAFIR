@@ -1,5 +1,7 @@
 package com.stafir.app.indexing
 
+import com.stafir.domain.L
+
 import android.app.NotificationManager
 import android.content.Context
 import android.content.pm.ServiceInfo
@@ -45,13 +47,13 @@ class AnalysisWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
         try {
             container.mediaSync.sync()
         } catch (e: SecurityException) {
-            return Result.failure(workDataOf(KEY_ERROR to "Permesso di accesso a foto e video mancante"))
+            return Result.failure(workDataOf(KEY_ERROR to L("Permesso di accesso a foto e video mancante")))
         }
 
         val s = settings.current
         val pipeline = AnalysisPipeline(container)
         val fv = if (pipeline.facesEnabled(s)) AnalysisPipeline.FACES_VERSION else 0
-        val total = dao.pendingCount(s.recognizeVideos, fv)
+        val total = dao.pendingCount(s.recognizeVideos, fv, AnalysisPipeline.ocrVersion(s), AnalysisPipeline.textLabels)
         if (total == 0) {
             pipeline.close()
             settings.analysisRunning = false
@@ -89,7 +91,7 @@ class AnalysisWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
 
                 val current = settings.current
                 val cfv = if (pipeline.facesEnabled(current)) AnalysisPipeline.FACES_VERSION else 0
-                val batch = dao.pendingBatch(BATCH, current.recognizeVideos, cfv)
+                val batch = dao.pendingBatch(BATCH, current.recognizeVideos, cfv, AnalysisPipeline.ocrVersion(current), AnalysisPipeline.textLabels)
                 if (batch.isEmpty()) {
                     // fine: unisce i gruppi della stessa persona rimasti separati
                     if (cfv > 0) container.faceIndex.mergePass()
@@ -105,7 +107,7 @@ class AnalysisWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
                                 } catch (e: CancellationException) {
                                     throw e
                                 } catch (e: OutOfMemoryError) {
-                                    dao.markFailed(item.id, "File troppo grande da analizzare")
+                                    dao.markFailed(item.id, L("File troppo grande da analizzare"))
                                 } catch (e: Exception) {
                                     dao.markFailed(item.id, friendlyError(e))
                                 }
@@ -141,10 +143,10 @@ class AnalysisWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
     }
 
     private fun friendlyError(e: Exception): String = when (e) {
-        is FileNotFoundException -> "File non trovato (forse cancellato o spostato)"
-        is SecurityException -> "Accesso al file negato"
-        is java.io.IOException -> "File danneggiato o in un formato non leggibile"
-        else -> "Impossibile analizzare: ${e.javaClass.simpleName}"
+        is FileNotFoundException -> L("File non trovato (forse cancellato o spostato)")
+        is SecurityException -> L("Accesso al file negato")
+        is java.io.IOException -> L("File danneggiato o in un formato non leggibile")
+        else -> L("Impossibile analizzare: %s", e.javaClass.simpleName)
     }
 
     private fun progressData(done: Int, total: Int, eta: Long, state: String) =
@@ -153,9 +155,9 @@ class AnalysisWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
     private fun notification(done: Int, total: Int, eta: Long?) =
         NotificationCompat.Builder(applicationContext, StafirApp.CHANNEL_INDEXING)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("Riconoscimento foto e video")
+            .setContentTitle(L("Riconoscimento foto e video"))
             .setContentText(
-                if (total == 0) "Preparazione…"
+                if (total == 0) L("Preparazione…")
                 else "$done di $total" + (eta?.takeIf { it >= 0 }?.let { " · ${formatEta(it)}" } ?: ""),
             )
             .setProgress(total, done, total == 0)
@@ -193,9 +195,9 @@ class AnalysisWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
         const val PAUSED_HOT = "hot"
 
         fun formatEta(seconds: Long): String = when {
-            seconds < 60 -> "meno di un minuto"
-            seconds < 3600 -> "circa ${seconds / 60} min"
-            else -> "circa ${seconds / 3600} h ${(seconds % 3600) / 60} min"
+            seconds < 60 -> L("meno di un minuto")
+            seconds < 3600 -> L("circa %s min", seconds / 60)
+            else -> L("circa %s h %s min", seconds / 3600, (seconds % 3600) / 60)
         }
     }
 }

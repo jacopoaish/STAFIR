@@ -59,6 +59,8 @@ data class MediaEntity(
     val analyzedAt: Long = 0,
     /** Versione del riconoscimento volti già applicata a questo file (0 = da fare). */
     @ColumnInfo(defaultValue = "0") val facesVersion: Int = 0,
+    /** Versione della lettura del testo (scontrini, documenti) già applicata (0 = da fare). */
+    @ColumnInfo(defaultValue = "0") val ocrVersion: Int = 0,
 )
 
 /**
@@ -170,3 +172,27 @@ data class MonthCount(val month: String, val count: Int)
 
 /** Id e tipo di un file (per selezionarne tanti senza caricarli tutti). */
 data class IdKind(val id: Long, val isVideo: Boolean)
+
+/** Un album di Stafir: una raccolta di foto e video scelti dall'utente (i file restano dove sono). */
+@Entity(tableName = "album", indices = [Index("name")])
+data class AlbumEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val createdAt: Long,
+    /** Ultima modifica (aggiunta di file, nuovo nome): gli album più recenti stanno in alto. */
+    val updatedAt: Long,
+)
+
+/** Un file dentro un album. */
+@Entity(tableName = "album_item", primaryKeys = ["albumId", "mediaId"], indices = [Index("mediaId")])
+data class AlbumItemEntity(val albumId: Long, val mediaId: Long, val addedAt: Long)
+
+/** Album con quanti file contiene e la miniatura di copertina (il file più recente). */
+data class AlbumWithCover(
+    val id: Long,
+    val name: String,
+    val count: Int,
+    val coverId: Long?,
+    val coverIsVideo: Boolean?,
+    val coverDateModified: Long?,
+)

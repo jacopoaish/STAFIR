@@ -25,7 +25,8 @@ Galleria intelligente per Android: gestisce, riconosce, classifica e cerca **tut
 | Analisi in background solo in carica, protezione dal calore, ripresa automatica, file nuovi rilevati da soli | ✅ |
 | Guida HyperOS (avvio automatico, batteria) e rilevamento interruzioni | ✅ |
 | Banco qualità: etichetti a mano alcune tue foto e misuri precisione, richiamo e tempi | ✅ |
-| Riconoscimento comandi ("crea…", "sposta…"): capiti e spiegati, eseguiti nelle prossime fasi | 🟡 |
+| Comandi in italiano eseguiti con conferma: album, sposta in cartella, preferiti, cestino, condividi (caroselli e reel: prossime fasi) | ✅ |
+| Album di Stafir (senza copiare i file), da comando, dalla selezione o dal visualizzatore | ✅ |
 
 ## Cosa aggiunge la Fase 2 – Volti e persone
 
@@ -45,7 +46,7 @@ Galleria intelligente per Android: gestisce, riconosce, classifica e cerca **tut
 ```
 domain/  Kotlin puro, testabile senza telefono: parser italiano, vocabolario concetti, provenienza
 core/    Database (Room + FTS), sincronizzazione con MediaStore, ricerca SQL, geocoder offline
-ai/      Riconoscitori: ML Kit scene, volti (ML Kit + FaceNet); in futuro OCR, CLIP…
+ai/      Riconoscitori: ML Kit scene, volti (ML Kit + FaceNet), testo (ML Kit OCR); in futuro CLIP…
 app/     Interfaccia (Jetpack Compose, Material 3), worker in background, impostazioni
 ```
 
@@ -61,7 +62,11 @@ app/     Interfaccia (Jetpack Compose, Material 3), worker in background, impost
 | Comprensione frasi | Analizzatore italiano a regole (< 1 ms) | Piccolo LLM locale (es. Gemma 1–2B quantizzato) per frasi complesse e comandi |
 | Luoghi | GeoNames città > 15.000 ab. (CC BY 4.0), incluso | — |
 | Volti | Fase 2: ML Kit Face Detection + FaceNet 128-d (TFLite, scaricato in compilazione e incluso nell'APK) | Modello più leggero su NPU |
-| Testo/scontrini | — | Fase 3: OCR on-device |
+| Testo/scontrini | ML Kit Text Recognition (latino, incluso) | Solo foto con testo e screenshot; scontrini riconosciuti da parole e prezzi |
+| Editor: soggetto | ML Kit Subject Segmentation (Play Services) o Selfie Segmentation (incluso) | Sfondo sfocato, colore sul soggetto, sfondo bianco/trasparente |
+| Editor: sfocatura e mosso | Deconvoluzione Richardson-Lucy sul telefono (gaussiana o lineare con direzione) | «Correggi sfocatura», «Correggi mosso» |
+| Video | Media3 Transformer | Taglio (senza ricodifica), pezzi tolti, velocità, rotazione, unione di più video |
+| Google Lens | App Google (esterna) | Pulsante nel visualizzatore: la foto viene inviata a Google solo su richiesta |
 
 ## Sviluppo
 

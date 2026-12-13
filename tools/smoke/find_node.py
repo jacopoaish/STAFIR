@@ -3,6 +3,7 @@
 
 Uso: find_node.py ui.xml "testo"        (testo o descrizione, contiene, maiuscole ignorate)
      find_node.py ui.xml "class:android.widget.EditText"
+     find_node.py ui.xml "exact:Allow"   (testo o descrizione esattamente uguale, maiuscole ignorate)
      find_node.py ui.xml "testo" --any    (anche se disabilitato)
 Stampa "x y" oppure niente.
 """
@@ -23,6 +24,9 @@ def main():
     for node in root.iter("node"):
         if query.startswith("class:"):
             ok = node.get("class") == query[6:]
+        elif query.startswith("exact:"):
+            want = query[6:].lower()
+            ok = (node.get("text") or "").lower() == want or (node.get("content-desc") or "").lower() == want
         else:
             text = (node.get("text") or "").lower()
             desc = (node.get("content-desc") or "").lower()

@@ -1,5 +1,7 @@
 package com.stafir.app.ui.people
 
+import com.stafir.domain.L
+
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.background
@@ -94,16 +96,16 @@ fun PeopleScreen(vm: GalleryViewModel, onBack: () -> Unit, onPerson: (Long) -> U
     val people by vm.people.collectAsStateWithLifecycle()
     val analysis by vm.analysis.collectAsStateWithLifecycle()
     Scaffold(topBar = {
-        TopAppBar(title = { Text("Persone") }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Indietro") } })
+        TopAppBar(title = { Text(L("Persone")) }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, L("Indietro")) } })
     }) { p ->
         if (people.isEmpty()) {
             Column(Modifier.padding(p).fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 Text("🙂", fontSize = 48.sp)
                 Spacer(Modifier.height(12.dp))
-                Text(if (analysis.pending > 0) "Sto cercando i volti nelle tue foto" else "Nessuna persona trovata per ora", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+                Text(if (analysis.pending > 0) L("Sto cercando i volti nelle tue foto") else L("Nessuna persona trovata per ora"), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "Le persone compaiono qui man mano che le foto vengono analizzate. Dai un nome una volta sola: varrà per tutte le foto e i video.",
+                    L("Le persone compaiono qui man mano che le foto vengono analizzate. Dai un nome una volta sola: varrà per tutte le foto e i video."),
                     style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -118,7 +120,7 @@ fun PeopleScreen(vm: GalleryViewModel, onBack: () -> Unit, onPerson: (Long) -> U
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Text(
-                    "Tocca una persona per vedere tutte le sue foto e darle un nome. Le impronte dei volti restano solo sul telefono.",
+                    L("Tocca una persona per vedere tutte le sue foto e darle un nome. Le impronte dei volti restano solo sul telefono."),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -127,7 +129,7 @@ fun PeopleScreen(vm: GalleryViewModel, onBack: () -> Unit, onPerson: (Long) -> U
                     FaceCircle(person.faceThumb(), 92)
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        person.name ?: "Aggiungi un nome", maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        person.name ?: L("Aggiungi un nome"), maxLines = 1, overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.titleSmall,
                         color = if (person.name == null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                     )
@@ -149,23 +151,23 @@ fun NameDialog(initial: String?, title: String, existing: List<PersonName>, onDi
         title = { Text(title) },
         text = {
             Column {
-                OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true, label = { Text("Nome") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true, label = { Text(L("Nome")) }, modifier = Modifier.fillMaxWidth())
                 if (suggestions.isNotEmpty()) {
                     Spacer(Modifier.height(8.dp))
-                    Text("Persone già conosciute", style = MaterialTheme.typography.labelMedium)
+                    Text(L("Persone già conosciute"), style = MaterialTheme.typography.labelMedium)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         suggestions.forEach { s -> SuggestionChip(onClick = { name = s.name }, label = { Text(s.name) }) }
                     }
                 }
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "Il nome vale per tutte le foto e i video di questa persona. Se scegli un nome già usato, le due persone vengono unite.",
+                    L("Il nome vale per tutte le foto e i video di questa persona. Se scegli un nome già usato, le due persone vengono unite."),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         },
-        confirmButton = { Button(onClick = { onSave(name) }, enabled = name.isNotBlank()) { Text("Salva") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Annulla") } },
+        confirmButton = { Button(onClick = { onSave(name) }, enabled = name.isNotBlank()) { Text(L("Salva")) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(L("Annulla")) } },
     )
 }
 
@@ -181,18 +183,18 @@ fun PersonScreen(vm: GalleryViewModel, personId: Long, onBack: () -> Unit, onOpe
     var menu by remember { mutableStateOf(false) }
     var notThis by remember { mutableStateOf<Long?>(null) }
     val named by produceState(emptyList<PersonName>(), naming) { value = vm.namedPeople() }
-    val label = person?.name ?: "questa persona"
+    val label = person?.name ?: L("questa persona")
 
     Scaffold(topBar = {
         TopAppBar(
-            title = { Text(person?.name ?: "Senza nome") },
-            navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Indietro") } },
+            title = { Text(person?.name ?: L("Senza nome")) },
+            navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, L("Indietro")) } },
             actions = {
                 Box {
-                    IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "Altre azioni") }
+                    IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, L("Altre azioni")) }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        DropdownMenuItem(text = { Text("Unisci con un'altra persona…") }, onClick = { menu = false; merging = true })
-                        DropdownMenuItem(text = { Text("Nascondi questa persona") }, onClick = { menu = false; vm.hidePerson(personId); onBack() })
+                        DropdownMenuItem(text = { Text(L("Unisci con un'altra persona…")) }, onClick = { menu = false; merging = true })
+                        DropdownMenuItem(text = { Text(L("Nascondi questa persona")) }, onClick = { menu = false; vm.hidePerson(personId); onBack() })
                     }
                 }
             },
@@ -209,19 +211,19 @@ fun PersonScreen(vm: GalleryViewModel, personId: Long, onBack: () -> Unit, onOpe
                     FaceCircle(person?.faceThumb(), 84)
                     Spacer(Modifier.width(16.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(person?.name ?: "Senza nome", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-                        Text(Format.plural(person?.mediaCount ?: 0, "foto o video", "foto e video"), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(person?.name ?: L("Senza nome"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+                        Text(Format.plural(person?.mediaCount ?: 0, L("foto o video"), L("foto e video")), color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.height(6.dp))
                         FilledTonalButton(onClick = { naming = true }) {
                             Icon(Icons.Filled.Edit, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
-                            Text(if (person?.name == null) "Aggiungi un nome" else "Cambia nome")
+                            Text(if (person?.name == null) L("Aggiungi un nome") else L("Cambia nome"))
                         }
                     }
                 }
             }
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Text(
-                    "Tieni premuta una foto se non è $label.",
+                    L("Tieni premuta una foto se non è %s.", label),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                 )
@@ -242,7 +244,7 @@ fun PersonScreen(vm: GalleryViewModel, personId: Long, onBack: () -> Unit, onOpe
     }
 
     if (naming) {
-        NameDialog(person?.name, if (person?.name == null) "Come si chiama?" else "Cambia nome", named.filter { it.id != personId }, onDismiss = { naming = false }) { name ->
+        NameDialog(person?.name, if (person?.name == null) L("Come si chiama?") else L("Cambia nome"), named.filter { it.id != personId }, onDismiss = { naming = false }) { name ->
             naming = false
             vm.renamePerson(personId, name) { finalId -> if (finalId != personId) onSwitchPerson(finalId) }
         }
@@ -250,16 +252,16 @@ fun PersonScreen(vm: GalleryViewModel, personId: Long, onBack: () -> Unit, onOpe
     notThis?.let { mediaId ->
         AlertDialog(
             onDismissRequest = { notThis = null },
-            title = { Text("Non è ${person?.name ?: "questa persona"}?") },
-            text = { Text("Tolgo questa foto da ${person?.name ?: "questo gruppo"}. Il volto diventerà una persona a parte, così potrai darle il nome giusto.") },
-            confirmButton = { Button(onClick = { vm.removePersonFromMedia(personId, mediaId); notThis = null }) { Text("Togli") } },
-            dismissButton = { TextButton(onClick = { notThis = null }) { Text("Annulla") } },
+            title = { Text(L("Non è %s?", person?.name ?: L("questa persona"))) },
+            text = { Text(L("Tolgo questa foto da %s. Il volto diventerà una persona a parte, così potrai darle il nome giusto.", person?.name ?: L("questo gruppo"))) },
+            confirmButton = { Button(onClick = { vm.removePersonFromMedia(personId, mediaId); notThis = null }) { Text(L("Togli")) } },
+            dismissButton = { TextButton(onClick = { notThis = null }) { Text(L("Annulla")) } },
         )
     }
     if (merging) {
         AlertDialog(
             onDismissRequest = { merging = false },
-            title = { Text("È la stessa persona di…") },
+            title = { Text(L("È la stessa persona di…")) },
             text = {
                 LazyColumn(Modifier.height(380.dp)) {
                     items(people.filter { it.id != personId }, key = { it.id }) { other ->
@@ -275,14 +277,14 @@ fun PersonScreen(vm: GalleryViewModel, personId: Long, onBack: () -> Unit, onOpe
                             FaceCircle(other.faceThumb(), 44)
                             Spacer(Modifier.width(12.dp))
                             Column {
-                                Text(other.name ?: "Senza nome", style = MaterialTheme.typography.titleSmall)
+                                Text(other.name ?: L("Senza nome"), style = MaterialTheme.typography.titleSmall)
                                 Text(Format.plural(other.mediaCount, "foto", "foto"), style = MaterialTheme.typography.bodySmall)
                             }
                         }
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { merging = false }) { Text("Chiudi") } },
+            confirmButton = { TextButton(onClick = { merging = false }) { Text(L("Chiudi")) } },
         )
     }
 }

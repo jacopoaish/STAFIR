@@ -1,5 +1,9 @@
 package com.stafir.app.ui.home
 
+import com.stafir.domain.name
+
+import com.stafir.domain.L
+
 import android.app.Activity
 import android.content.Intent
 import android.provider.MediaStore
@@ -57,6 +61,8 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.LibraryAdd
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
@@ -65,6 +71,7 @@ import androidx.compose.material.icons.outlined.Circle
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -120,7 +127,11 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import coil3.compose.AsyncImage
 import com.stafir.app.ui.AnalysisUi
+import com.stafir.app.ui.CommandEffect
 import com.stafir.app.ui.GalleryViewModel
+import com.stafir.app.ui.PendingCommand
+import com.stafir.app.ui.albums.AddToAlbumDialog
+import com.stafir.domain.Action
 import com.stafir.app.ui.common.Format
 import com.stafir.app.ui.common.Thumb
 import com.stafir.core.db.MediaEntity
@@ -143,6 +154,8 @@ fun HomeScreen(
     onStats: () -> Unit,
     onBatteryGuide: () -> Unit,
     onPeople: () -> Unit,
+    onAlbums: () -> Unit = {},
+    onAlbum: (Long) -> Unit = {},
 ) {
     val ctx = LocalContext.current
     val items = vm.paging.collectAsLazyPagingItems()
@@ -204,20 +217,51 @@ fun HomeScreen(
         }
     }
 
+    // Comandi: conferme di sistema, condivisione, messaggi
+    val busy by vm.busy.collectAsStateWithLifecycle()
+    var addToAlbum by remember { mutableStateOf(false) }
+    val confirmLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { r ->
+        vm.commandConfirmed(r.resultCode == Activity.RESULT_OK)
+    }
+    LaunchedEffect(Unit) {
+        vm.effects.collect { e ->
+            when (e) {
+                is CommandEffect.Message -> Toast.makeText(ctx, e.text, Toast.LENGTH_LONG).show()
+                is CommandEffect.OpenAlbum -> { Toast.makeText(ctx, e.text, Toast.LENGTH_LONG).show(); onAlbum(e.albumId) }
+                is CommandEffect.Share -> {
+                    val send = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+                        type = "*/*"
+                        putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(e.uris))
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    ctx.startActivity(Intent.createChooser(send, L("Condividi")))
+                }
+                is CommandEffect.Confirm -> confirmLauncher.launch(IntentSenderRequest.Builder(e.sender).build())
+            }
+        }
+    }
+    if (addToAlbum) {
+        AddToAlbumDialog(vm, onDismiss = { addToAlbum = false }) { name ->
+            addToAlbum = false
+            vm.addSelectionToAlbum(name) { Toast.makeText(ctx, it, Toast.LENGTH_LONG).show() }
+        }
+    }
+
     Scaffold(
         topBar = {
             if (selecting) {
                 TopAppBar(
                     title = { Text(Format.plural(selection.size, "selezionato", "selezionati")) },
-                    navigationIcon = { IconButton(onClick = { vm.clearSelection() }) { Icon(Icons.Filled.Close, "Annulla") } },
+                    navigationIcon = { IconButton(onClick = { vm.clearSelection() }) { Icon(Icons.Filled.Close, L("Annulla")) } },
                     actions = {
                         val all = selection.size >= items.itemCount
                         IconButton(onClick = { if (all) vm.clearSelection() else vm.selectAll() }) {
-                            Icon(if (all) Icons.Filled.Deselect else Icons.Filled.SelectAll, if (all) "Deseleziona tutto" else "Seleziona tutto")
+                            Icon(if (all) Icons.Filled.Deselect else Icons.Filled.SelectAll, if (all) L("Deseleziona tutto") else L("Seleziona tutto"))
                         }
+                        IconButton(onClick = { addToAlbum = true }) { Icon(Icons.Filled.LibraryAdd, L("Aggiungi a un album")) }
                         IconButton(onClick = {
                             if (selection.size > MAX_SHARE) {
-                                Toast.makeText(ctx, "Puoi condividere al massimo ${Format.count(MAX_SHARE)} file alla volta", Toast.LENGTH_LONG).show()
+                                Toast.makeText(ctx, L("Puoi condividere al massimo %s file alla volta", Format.count(MAX_SHARE)), Toast.LENGTH_LONG).show()
                                 return@IconButton
                             }
                             val uris = ArrayList(vm.selectedUris())
@@ -226,16 +270,16 @@ fun HomeScreen(
                                 putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
                                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                             }
-                            ctx.startActivity(Intent.createChooser(send, "Condividi"))
-                        }) { Icon(Icons.Filled.Share, "Condividi") }
+                            ctx.startActivity(Intent.createChooser(send, L("Condividi")))
+                        }) { Icon(Icons.Filled.Share, L("Condividi")) }
                         IconButton(onClick = {
                             if (selection.size > MAX_TRASH) {
-                                Toast.makeText(ctx, "Per sicurezza puoi spostare nel cestino al massimo ${Format.count(MAX_TRASH)} file alla volta", Toast.LENGTH_LONG).show()
+                                Toast.makeText(ctx, L("Per sicurezza puoi spostare nel cestino al massimo %s file alla volta", Format.count(MAX_TRASH)), Toast.LENGTH_LONG).show()
                                 return@IconButton
                             }
                             val pi = MediaStore.createTrashRequest(ctx.contentResolver, vm.selectedUris(), true)
                             trash.launch(IntentSenderRequest.Builder(pi.intentSender).build())
-                        }) { Icon(Icons.Filled.Delete, "Sposta nel cestino") }
+                        }) { Icon(Icons.Filled.Delete, L("Sposta nel cestino")) }
                     },
                 )
             } else {
@@ -245,21 +289,21 @@ fun HomeScreen(
                             value = text,
                             onValueChange = { vm.text.value = it },
                             modifier = Modifier.weight(1f).onFocusChanged { searchFocused = it.isFocused },
-                            placeholder = { Text("Cerca o chiedi… es. «mare in Sicilia 2024»", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            placeholder = { Text(L("Cerca o chiedi… es. «mare in Sicilia 2024»"), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             leadingIcon = { Icon(Icons.Filled.Search, null) },
                             trailingIcon = {
                                 if (text.isNotEmpty()) {
-                                    IconButton(onClick = { vm.text.value = "" }) { Icon(Icons.Filled.Close, "Cancella") }
+                                    IconButton(onClick = { vm.text.value = "" }) { Icon(Icons.Filled.Close, L("Cancella")) }
                                 } else {
                                     IconButton(onClick = {
                                         val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                                             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                                             putExtra(RecognizerIntent.EXTRA_LANGUAGE, "it-IT")
                                             putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
-                                            putExtra(RecognizerIntent.EXTRA_PROMPT, "Cosa cerchi?")
+                                            putExtra(RecognizerIntent.EXTRA_PROMPT, L("Cosa cerchi?"))
                                         }
                                         runCatching { voice.launch(i) }
-                                    }) { Icon(Icons.Filled.Mic, "Detta") }
+                                    }) { Icon(Icons.Filled.Mic, L("Detta")) }
                                 }
                             },
                             singleLine = true,
@@ -273,8 +317,9 @@ fun HomeScreen(
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                             keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
                         )
-                        IconButton(onClick = onPeople) { Icon(Icons.Filled.People, "Tutte le persone") }
-                        IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, "Impostazioni") }
+                        IconButton(onClick = onAlbums) { Icon(Icons.Filled.PhotoLibrary, L("Album")) }
+                        IconButton(onClick = onPeople) { Icon(Icons.Filled.People, L("Tutte le persone")) }
+                        IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, L("Impostazioni")) }
                     }
                     FilterRow(vm, onPeople)
                 }
@@ -285,26 +330,28 @@ fun HomeScreen(
             // Avvisi
             if (killed) {
                 Banner(
-                    "Il sistema ha interrotto il riconoscimento. Su HyperOS serve attivare l'avvio automatico.",
-                    action = "Risolvi", onAction = onBatteryGuide, onDismiss = { vm.dismissKilledBanner() },
+                    L("Il sistema ha interrotto il riconoscimento. Su HyperOS serve attivare l'avvio automatico."),
+                    action = L("Risolvi"), onAction = onBatteryGuide, onDismiss = { vm.dismissKilledBanner() },
                 )
             } else if (vm.needsBatterySetup && analysis.pending > 0) {
                 Banner(
-                    "Per non far fermare il riconoscimento, attiva «Avvio automatico» e togli le restrizioni batteria.",
-                    action = "Mostrami come", onAction = onBatteryGuide, onDismiss = null,
+                    L("Per non far fermare il riconoscimento, attiva «Avvio automatico» e togli le restrizioni batteria."),
+                    action = L("Mostrami come"), onAction = onBatteryGuide, onDismiss = null,
                 )
             }
             if (vm.partialAccess) {
-                Banner("Hai concesso l'accesso solo ad alcune foto. Per vedere tutto l'archivio consenti l'accesso completo.", action = null, onAction = {}, onDismiss = null)
+                Banner(L("Hai concesso l'accesso solo ad alcune foto. Per vedere tutto l'archivio consenti l'accesso completo."), action = null, onAction = {}, onDismiss = null)
             }
             AnalysisCard(analysis, onNow = { vm.analyzeNow() }, onStop = { vm.stopAnalysis() }, onDetails = onStats)
+            busy?.let { Banner(it, action = null, onAction = {}, onDismiss = null) }
+            search.command?.let { pc -> CommandCard(pc, busy = busy != null, onRun = { focus.clearFocus(); vm.runCommand() }, onCancel = { vm.clearAll() }) }
 
             // Cosa ho capito
             if (search.understood.isNotEmpty() || search.notice != null) {
                 Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
                     if (search.understood.isNotEmpty()) {
                         Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
-                            Text("Ho capito: ", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                            Text(L("Ho capito: "), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                             search.understood.forEach {
                                 AssistChip(onClick = {}, label = { Text(it) }, modifier = Modifier.padding(end = 6.dp))
                             }
@@ -354,12 +401,12 @@ private fun FilterRow(vm: GalleryViewModel, onPeople: () -> Unit) {
         Modifier.horizontalScroll(rememberScrollState()).padding(top = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        FilterChip(selected = chips.mediaType == MediaTypeFilter.PHOTOS, onClick = { vm.toggleType(MediaTypeFilter.PHOTOS) }, label = { Text("Foto") })
-        FilterChip(selected = chips.mediaType == MediaTypeFilter.VIDEOS, onClick = { vm.toggleType(MediaTypeFilter.VIDEOS) }, label = { Text("Video") })
-        FilterChip(selected = chips.favoritesOnly, onClick = { vm.toggleFavorites() }, label = { Text("Preferiti") })
-        DropChip("Persone", chips.people.size) { close ->
+        FilterChip(selected = chips.mediaType == MediaTypeFilter.PHOTOS, onClick = { vm.toggleType(MediaTypeFilter.PHOTOS) }, label = { Text(L("Foto")) })
+        FilterChip(selected = chips.mediaType == MediaTypeFilter.VIDEOS, onClick = { vm.toggleType(MediaTypeFilter.VIDEOS) }, label = { Text(L("Video")) })
+        FilterChip(selected = chips.favoritesOnly, onClick = { vm.toggleFavorites() }, label = { Text(L("Preferiti")) })
+        DropChip(L("Persone"), chips.people.size) { close ->
             if (options.people.isEmpty()) {
-                DropdownMenuItem(text = { Text("Nessuna persona con un nome, per ora") }, onClick = {}, enabled = false)
+                DropdownMenuItem(text = { Text(L("Nessuna persona con un nome, per ora")) }, onClick = {}, enabled = false)
             }
             options.people.forEach { p ->
                 DropdownMenuItem(
@@ -369,20 +416,20 @@ private fun FilterRow(vm: GalleryViewModel, onPeople: () -> Unit) {
                 )
             }
             HorizontalDivider()
-            DropdownMenuItem(text = { Text("Tutte le persone…") }, onClick = { close(); onPeople() })
+            DropdownMenuItem(text = { Text(L("Tutte le persone…")) }, onClick = { close(); onPeople() })
         }
-        DropChip("Categorie", chips.concepts.size) { close ->
+        DropChip(L("Categorie"), chips.concepts.size) { close ->
             Vocabulary.concepts.forEach { c ->
                 DropdownMenuItem(
-                    text = { Text("${c.emoji}  ${c.italianName}") },
+                    text = { Text("${c.emoji}  ${c.name}") },
                     trailingIcon = { if (chips.concepts.any { it.id == c.id }) Icon(Icons.Filled.CheckCircle, null) },
                     onClick = { vm.toggleConcept(c) },
                 )
             }
         }
-        DropChip("Luoghi", chips.places.size) { _ ->
+        DropChip(L("Luoghi"), chips.places.size) { _ ->
             if (options.places.isEmpty()) {
-                DropdownMenuItem(text = { Text("I luoghi compaiono man mano che le foto vengono analizzate") }, onClick = {}, enabled = false)
+                DropdownMenuItem(text = { Text(L("I luoghi compaiono man mano che le foto vengono analizzate")) }, onClick = {}, enabled = false)
             }
             options.places.forEach { p ->
                 val prefix = when (p.level) { PlaceLevel.COUNTRY -> "🌍"; PlaceLevel.REGION -> "🗺️"; PlaceLevel.CITY -> "📍" }
@@ -393,16 +440,16 @@ private fun FilterRow(vm: GalleryViewModel, onPeople: () -> Unit) {
                 )
             }
         }
-        DropChip("Data", if (chips.dateRange != null) 1 else 0) { close ->
-            DropdownMenuItem(text = { Text("Qualsiasi") }, onClick = { vm.setYear(null); close() })
+        DropChip(L("Data"), if (chips.dateRange != null) 1 else 0) { close ->
+            DropdownMenuItem(text = { Text(L("Qualsiasi")) }, onClick = { vm.setYear(null); close() })
             options.years.forEach { y ->
                 DropdownMenuItem(text = { Text(y) }, onClick = { vm.setYear(y); close() })
             }
         }
-        DropChip("Provenienza", chips.sources.size) { _ ->
+        DropChip(L("Provenienza"), chips.sources.size) { _ ->
             Source.entries.forEach { s ->
                 DropdownMenuItem(
-                    text = { Text(s.italian) },
+                    text = { Text(s.localized) },
                     trailingIcon = { if (s in chips.sources) Icon(Icons.Filled.CheckCircle, null) },
                     onClick = { vm.toggleSource(s) },
                 )
@@ -411,7 +458,7 @@ private fun FilterRow(vm: GalleryViewModel, onPeople: () -> Unit) {
     }
 }
 
-private const val MAX_SHARE = 500
+private const val MAX_SHARE = GalleryViewModel.MAX_SHARE
 private const val MAX_TRASH = 2_000
 
 @Composable
@@ -430,6 +477,35 @@ private fun DropChip(label: String, activeCount: Int, content: @Composable (clos
     }
 }
 
+/** Il comando capito, con «Esegui»: niente succede senza questo tocco. */
+@Composable
+private fun CommandCard(pc: PendingCommand, busy: Boolean, onRun: () -> Unit, onCancel: () -> Unit) {
+    Card(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+    ) {
+        Column(Modifier.padding(12.dp)) {
+            Text(pc.command.title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+            val what = when {
+                pc.problem != null -> pc.problem
+                pc.count == 0 -> L("Album vuoto: potrai aggiungere i file dopo.")
+                else -> L("Si applica ai %s qui sotto.", Format.plural(pc.count, "file", "file")) + when (pc.command.action) {
+                    Action.MOVE_TO_FOLDER -> L(" Verranno spostati nella cartella Immagini/%s.", pc.command.target)
+                    Action.TRASH -> L(" Il telefono chiederà conferma; dal cestino si recuperano per 30 giorni.")
+                    Action.CREATE_ALBUM, Action.ADD_TO_ALBUM -> L(" I file restano dove sono.")
+                    else -> ""
+                }
+            }
+            Text(what, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
+            Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = onCancel) { Text(L("Annulla")) }
+                Spacer(Modifier.width(8.dp))
+                Button(onClick = onRun, enabled = pc.runnable && !busy) { Text(L("Esegui")) }
+            }
+        }
+    }
+}
+
 @Composable
 private fun Banner(text: String, action: String?, onAction: () -> Unit, onDismiss: (() -> Unit)?) {
     Card(
@@ -439,7 +515,7 @@ private fun Banner(text: String, action: String?, onAction: () -> Unit, onDismis
         Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
             if (action != null) TextButton(onClick = onAction) { Text(action) }
-            if (onDismiss != null) IconButton(onClick = onDismiss) { Icon(Icons.Filled.Close, "Chiudi") }
+            if (onDismiss != null) IconButton(onClick = onDismiss) { Icon(Icons.Filled.Close, L("Chiudi")) }
         }
     }
 }
@@ -454,24 +530,24 @@ private fun AnalysisCard(a: AnalysisUi, onNow: () -> Unit, onStop: () -> Unit, o
         ) {
             Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 4.dp)) {
                 val title = when {
-                    a.tooHot -> "In pausa: il telefono è caldo"
-                    a.running && a.facesPending > 0 && a.pending <= a.facesPending -> "Ricerca dei volti in corso"
-                    a.running -> "Riconoscimento in corso"
-                    a.waitingForCharge -> "In attesa della ricarica"
-                    else -> "Da riconoscere"
+                    a.tooHot -> L("In pausa: il telefono è caldo")
+                    a.running && a.facesPending > 0 && a.pending <= a.facesPending -> L("Ricerca dei volti in corso")
+                    a.running -> L("Riconoscimento in corso")
+                    a.waitingForCharge -> L("In attesa della ricarica")
+                    else -> L("Da riconoscere")
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                         Text(
                             "${Format.count(a.analyzed)} di ${Format.count(a.total)}" +
-                                (if (a.running) " · ${Format.eta(a.etaSeconds)}" else " · ${Format.count(a.pending)} rimanenti") +
-                                (if (a.failed > 0) " · ${a.failed} saltati" else ""),
+                                (if (a.running) " · ${Format.eta(a.etaSeconds)}" else L(" · %s rimanenti", Format.count(a.pending))) +
+                                (if (a.failed > 0) L(" · %s saltati", a.failed) else ""),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }
-                    if (a.running) TextButton(onClick = onStop) { Text("Pausa") }
-                    else TextButton(onClick = onNow) { Text("Analizza ora") }
+                    if (a.running) TextButton(onClick = onStop) { Text(L("Pausa")) }
+                    else TextButton(onClick = onNow) { Text(L("Analizza ora")) }
                 }
                 LinearProgressIndicator(
                     progress = { if (a.total > 0) (a.analyzed + a.failed).toFloat() / a.total else 0f },
@@ -488,16 +564,16 @@ private fun EmptyState(searching: Boolean, analysis: AnalysisUi) {
         Text(if (searching) "🔎" else "🖼️", fontSize = 48.sp)
         Spacer(Modifier.height(12.dp))
         Text(
-            if (searching) "Nessun risultato" else "Nessuna foto o video trovati",
+            if (searching) L("Nessun risultato") else L("Nessuna foto o video trovati"),
             style = MaterialTheme.typography.titleLarge,
         )
         Spacer(Modifier.height(8.dp))
         Text(
             when {
                 searching && analysis.pending > 0 ->
-                    "Ho riconosciuto finora ${Format.count(analysis.analyzed)} file su ${Format.count(analysis.total)}: i risultati cresceranno man mano. Prova anche parole diverse, ad esempio «spiaggia» invece di «mare»."
-                searching -> "Prova con parole diverse o togli qualche filtro."
-                else -> "Scatta qualche foto: comparirà qui automaticamente."
+                    L("Ho riconosciuto finora %s file su %s: i risultati cresceranno man mano. Prova anche parole diverse, ad esempio «spiaggia» invece di «mare».", Format.count(analysis.analyzed), Format.count(analysis.total))
+                searching -> L("Prova con parole diverse o togli qualche filtro.")
+                else -> L("Scatta qualche foto: comparirà qui automaticamente.")
             },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -543,10 +619,10 @@ private fun MediaGrid(
                             if (event.changes.count { it.pressed } >= 2) {
                                 zoomAccum *= event.calculateZoom()
                                 event.changes.forEach { it.consume() }
-                                if (zoomAccum > 1.3f && currentColumns > 2) {
+                                if (zoomAccum > 1.3f && currentColumns > com.stafir.app.AppSettings.MIN_COLUMNS) {
                                     onColumnsChange(currentColumns - 1); zoomAccum = 1f
                                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                } else if (zoomAccum < 0.75f && currentColumns < 7) {
+                                } else if (zoomAccum < 0.75f && currentColumns < com.stafir.app.AppSettings.MAX_COLUMNS) {
                                     onColumnsChange(currentColumns + 1); zoomAccum = 1f
                                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 }
@@ -620,7 +696,7 @@ private fun MonthHeader(label: String, count: Int, selecting: Boolean, selected:
             IconButton(onClick = onToggle) {
                 Icon(
                     if (selected) Icons.Filled.CheckCircle else Icons.Outlined.Circle,
-                    if (selected) "Deseleziona il mese $label" else "Seleziona il mese $label",
+                    if (selected) L("Deseleziona il mese %s", label) else L("Seleziona il mese %s", label),
                     tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -656,12 +732,12 @@ private fun JumpButtons(state: LazyGridState, count: Int, modifier: Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.End) {
         AnimatedVisibility(canUp, enter = fadeIn(), exit = fadeOut()) {
             SmallFloatingActionButton(onClick = { scope.launch { state.scrollToItem(0) } }) {
-                Icon(Icons.Filled.VerticalAlignTop, "Vai all'inizio")
+                Icon(Icons.Filled.VerticalAlignTop, L("Vai all'inizio"))
             }
         }
         AnimatedVisibility(canDown, enter = fadeIn(), exit = fadeOut()) {
             SmallFloatingActionButton(onClick = { scope.launch { state.scrollToItem(count - 1) } }) {
-                Icon(Icons.Filled.VerticalAlignBottom, "Vai alla fine")
+                Icon(Icons.Filled.VerticalAlignBottom, L("Vai alla fine"))
             }
         }
     }

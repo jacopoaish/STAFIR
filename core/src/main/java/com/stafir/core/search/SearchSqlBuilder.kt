@@ -5,11 +5,20 @@ import com.stafir.domain.MediaTypeFilter
 import com.stafir.domain.PlaceLevel
 import com.stafir.domain.SearchQuery
 import com.stafir.domain.TextNormalizer
+import com.stafir.domain.Vocabulary
 
 /** Trasforma una [SearchQuery] in SQL sul database locale. */
 object SearchSqlBuilder {
 
     data class Sql(val where: String, val args: List<Any>)
+
+    /**
+     * Selfie riconosciuti dai volti: foto (non video, non screenshot) con al massimo 3 volti,
+     * di cui uno grande e vicino (almeno il 6% dell'immagine), come nelle foto col braccio teso.
+     */
+    const val SELFIE_BY_FACE =
+        "(isVideo = 0 AND source != 'SCREENSHOT' AND id IN (SELECT mediaId FROM face WHERE frameMs < 0 " +
+            "GROUP BY mediaId HAVING COUNT(*) <= 3 AND MAX((boxRight - boxLeft) * (boxBottom - boxTop)) >= 0.06))"
 
     fun where(q: SearchQuery, minConfidence: Float): Sql {
         val clauses = mutableListOf<String>()
@@ -40,15 +49,21 @@ object SearchSqlBuilder {
             clauses += "(" + parts.joinToString(" OR ") + ")"
         }
         if (q.favoritesOnly) clauses += "isFavorite = 1"
+        q.albumId?.let {
+            clauses += "id IN (SELECT mediaId FROM album_item WHERE albumId = ?)"
+            args.add(it)
+        }
         q.people.forEach { person ->
             clauses += "id IN (SELECT mediaId FROM face WHERE personId = ?)"
             args.add(person.id)
         }
         q.concepts.forEach { concept ->
             if (concept.labels.isEmpty()) return@forEach
-            clauses += "id IN (SELECT mediaId FROM media_label WHERE label IN (${concept.labels.joinToString(",") { "?" }}) AND confidence >= ?)"
-            args.addAll(concept.labels)
+            val labels = concept.labels.filter { it != Vocabulary.SELFIE_FACE }
+            val labelClause = "id IN (SELECT mediaId FROM media_label WHERE label IN (${labels.joinToString(",") { "?" }}) AND confidence >= ?)"
+            args.addAll(labels)
             args.add(minConfidence)
+            clauses += if (Vocabulary.SELFIE_FACE in concept.labels) "($labelClause OR $SELFIE_BY_FACE)" else labelClause
         }
         val ftsTerms = q.freeText.map { TextNormalizer.normalize(it).replace(" ", "") }.filter { it.isNotBlank() }
         if (ftsTerms.isNotEmpty()) {

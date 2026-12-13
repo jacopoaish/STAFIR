@@ -1,5 +1,7 @@
 package com.stafir.app.system
 
+import com.stafir.domain.L
+
 import android.annotation.SuppressLint
 import android.content.ComponentName
 import android.content.Context
@@ -38,7 +40,7 @@ object DeviceHelper {
     fun xiaomiBatteryIntents(ctx: Context): List<Intent> = listOf(
         Intent("miui.intent.action.HIDDEN_APPS_CONFIG_ACTIVITY")
             .putExtra("package_name", ctx.packageName)
-            .putExtra("package_label", "Stafir"),
+            .putExtra("package_label", L("Stafir")),
         batteryOptimizationIntent(ctx),
         appDetailsIntent(ctx),
     )
