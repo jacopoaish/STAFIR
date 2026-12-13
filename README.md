@@ -1,84 +1,91 @@
 # Stafir — Pics Revolution
 
-Galleria intelligente per Android: gestisce, riconosce, classifica e cerca **tutte le foto e i video del telefono**, con ricerca in **italiano naturale** e intelligenza artificiale **che gira solo sul telefono**.
+**An AI-powered photo and video manager that finds any picture in a library of hundreds of thousands of files, just by describing it.**
 
-## Come provare l'app (Fase 2)
+Android · macOS (Apple Silicon) · on-device AI · Italian and English
 
-1. Dal telefono apri la pagina **Releases** di questo repository e scarica l'ultimo file `Stafir-fase2-buildN.apk`.
-2. Tocca il file scaricato → consenti l'installazione da questa fonte se richiesto → **Installa**.
-3. Ogni nuova build si installa sopra la precedente (stessa firma), senza perdere i dati.
+🇮🇹 [Versione italiana](README.it.md)
 
-## Cosa contiene la Fase 1
+---
 
-| Funzione | Stato |
+## Why Stafir exists
+
+Once a photo library grows past a few thousand files, it stops being useful. Scrolling through 100,000 pictures to find one moment doesn't work, folders are never up to date, and most gallery apps either search poorly or upload your photos to the cloud to understand them.
+
+Stafir was built to solve that problem: it analyses the whole library **on the device**, and lets you find things the way you would ask a person:
+
+> *"Marco at the beach in 2023"* · *"snowy mountains"* · *"WhatsApp screenshots from 2024"* · *"receipts"* · *"videos of Anna"*
+
+Under the search bar, Stafir shows what it understood, so you always know why you got those results.
+
+## What it does
+
+**Find**
+- Natural-language search, typed or dictated, plus tap-to-filter chips
+- Recognition of scenes and objects (400+ categories) in photos and in key frames of videos
+- Faces and people: faces are grouped automatically; name a person once and the name applies to every photo and video. Manual corrections ("not him", "another person", merge, hide) are never overwritten by later analysis
+- Text in images (OCR), with receipts recognised from words and prices
+- Places from GPS **without internet** (city, region, country)
+- Where a file came from: camera, WhatsApp, Telegram, screenshots, downloads
+
+**Organise**
+- Commands in plain language, always executed after confirmation: create an album, move to a folder, add to favourites, delete, share
+- Albums that don't duplicate files
+- A grid built for huge libraries: month headers, fast scroll by date, select all, select a whole month
+
+**Edit**
+- Photo editor: subject detection (blurred, white or transparent background, colour on the subject), blur and motion-blur correction
+- Video editor: trim without re-encoding, cut out segments, change speed, rotate, merge several videos
+
+## Privacy by design
+
+- All analysis runs on the device. The core app needs no internet access.
+- Files are never copied: Stafir reads the same library as the system gallery and stores only metadata and labels.
+- Nothing is deleted without the system's own confirmation.
+- Google Lens is available as an optional button, and a photo is sent only when you tap it.
+
+## Under the hood
+
+| Area | Technology |
 |---|---|
-| Procedura guidata in 3 schermate (accesso → cosa riconoscere → avvia) | ✅ |
-| Conteggio dell'archivio (foto, video, spazio) | ✅ |
-| Griglia veloce (miniature di sistema, pizzica per cambiare dimensione, barra di scorrimento rapido con data) | ✅ |
-| Selezione multipla (tieni premuto), condividi, sposta nel cestino di sistema | ✅ |
-| Visualizzatore a schermo intero (pizzica/doppio tocco per ingrandire), lettore video, informazioni, mappa, preferiti | ✅ |
-| Può essere scelta come app predefinita per aprire foto e video | ✅ |
-| Riconoscimento scene e oggetti (400+ categorie) su foto e 3 fotogrammi chiave per video | ✅ |
-| Luoghi dal GPS **senza internet** (città, regione, paese) | ✅ |
-| Provenienza (fotocamera, WhatsApp, Telegram, screenshot, download…) | ✅ |
-| Ricerca in italiano naturale + dettatura vocale + filtri toccabili | ✅ |
-| Analisi in background solo in carica, protezione dal calore, ripresa automatica, file nuovi rilevati da soli | ✅ |
-| Guida HyperOS (avvio automatico, batteria) e rilevamento interruzioni | ✅ |
-| Banco qualità: etichetti a mano alcune tue foto e misuri precisione, richiamo e tempi | ✅ |
-| Comandi in italiano eseguiti con conferma: album, sposta in cartella, preferiti, cestino, condividi (caroselli e reel: prossime fasi) | ✅ |
-| Album di Stafir (senza copiare i file), da comando, dalla selezione o dal visualizzatore | ✅ |
+| Android app | Kotlin, Jetpack Compose (Material 3), WorkManager |
+| Mac app | Swift (Swift Package), SQLite |
+| Database and search | Room + full-text search, SQL query builder |
+| Recognition | Google ML Kit (image labeling, face detection, text recognition, subject segmentation) |
+| Face matching | FaceNet 128-d embeddings (TensorFlow Lite) with automatic clustering |
+| Places | Offline geocoder built from GeoNames (CC BY 4.0) |
+| Video | Media3 Transformer |
+| Language | Rule-based Italian query and command parser, under 1 ms per query |
 
-## Cosa aggiunge la Fase 2 – Volti e persone
+The Android code is split into independent modules: `domain` (pure Kotlin, testable without a phone), `core` (database, sync, search), `ai` (recognisers) and `app` (interface and background work).
 
-| Funzione | Stato |
-|---|---|
-| Rilevamento volti su foto e fotogrammi chiave dei video (ML Kit Face Detection, sul telefono) | ✅ |
-| Impronta del volto (FaceNet 128-d, TFLite, Apache 2.0) e raggruppamento automatico della stessa persona | ✅ |
-| Schermata «Persone» con i volti; nome dato una volta vale per tutte le foto e i video | ✅ |
-| Correzioni: «non è lui/lei», «è un'altra persona», unisci, nascondi; le correzioni non vengono annullate dall'analisi | ✅ |
-| Ricerca per nome in italiano («Marco al mare nel 2023») e filtro «Persone» | ✅ |
-| Le foto già analizzate in Fase 1 vengono ripassate solo per i volti (in carica) | ✅ |
-| Griglia divisa per mesi, mese e anno mentre scorri, pulsanti «Vai all'inizio / alla fine» | ✅ |
-| Seleziona tutto (anche i file non ancora caricati) e seleziona un mese intero | ✅ |
+Analysis runs in the background **only while charging**, with heat protection and automatic resume. A built-in **quality bench** lets you label your own photos and measure precision, recall and speed on real data.
 
-## Architettura (moduli separati)
+## Quality and testing
 
-```
-domain/  Kotlin puro, testabile senza telefono: parser italiano, vocabolario concetti, provenienza
-core/    Database (Room + FTS), sincronizzazione con MediaStore, ricerca SQL, geocoder offline
-ai/      Riconoscitori: ML Kit scene, volti (ML Kit + FaceNet), testo (ML Kit OCR); in futuro CLIP…
-app/     Interfaccia (Jetpack Compose, Material 3), worker in background, impostazioni
-```
+Every push goes through GitHub Actions:
 
-- **Nessuna copia dei file**: l'app legge la stessa libreria della Galleria (MediaStore). Nel database ci sono solo metadati ed etichette.
-- **Nessun permesso internet** nella Fase 1: niente può lasciare il telefono.
-- **Non distruttivo**: cestino e preferiti passano dalle conferme di sistema di Android.
+1. unit tests (query parser, vocabulary, quality metrics, a real database via Robolectric);
+2. signed builds;
+3. an **end-to-end test on an Android emulator**: it loads sample photos and videos with dates and GPS, walks through onboarding, runs searches, opens the viewer and the video player, saves screenshots and checks that the app never crashes;
+4. a Release is published **only if every step passes**.
 
-## Scelte tecniche e modelli
+## Status
 
-| Compito | Fase 1 | Prossime fasi |
+| Phase | Content | Status |
 |---|---|---|
-| Scene/oggetti | Google ML Kit Image Labeling (incluso nell'APK, offline) | CLIP multilingue (es. MobileCLIP/SigLIP) su NPU Hexagon via LiteRT/QNN per la ricerca "per immagini" |
-| Comprensione frasi | Analizzatore italiano a regole (< 1 ms) | Piccolo LLM locale (es. Gemma 1–2B quantizzato) per frasi complesse e comandi |
-| Luoghi | GeoNames città > 15.000 ab. (CC BY 4.0), incluso | — |
-| Volti | Fase 2: ML Kit Face Detection + FaceNet 128-d (TFLite, scaricato in compilazione e incluso nell'APK) | Modello più leggero su NPU |
-| Testo/scontrini | ML Kit Text Recognition (latino, incluso) | Solo foto con testo e screenshot; scontrini riconosciuti da parole e prezzi |
-| Editor: soggetto | ML Kit Subject Segmentation (Play Services) o Selfie Segmentation (incluso) | Sfondo sfocato, colore sul soggetto, sfondo bianco/trasparente |
-| Editor: sfocatura e mosso | Deconvoluzione Richardson-Lucy sul telefono (gaussiana o lineare con direzione) | «Correggi sfocatura», «Correggi mosso» |
-| Video | Media3 Transformer | Taglio (senza ricodifica), pezzi tolti, velocità, rotazione, unione di più video |
-| Google Lens | App Google (esterna) | Pulsante nel visualizzatore: la foto viene inviata a Google solo su richiesta |
+| 1 | Gallery, recognition, natural-language search, places, sources | ✅ |
+| 2 | Faces and people, albums, commands, OCR, photo and video editor | ✅ |
+| Next | Search by visual similarity (multilingual CLIP), a small on-device language model for complex requests, carousels and reels | 🔜 |
 
-## Sviluppo
+Builds are available in [Releases](../../releases): APK for Android, ZIP for Mac (Apple Silicon).
 
-- Compilazione automatica su GitHub Actions a ogni push:
-  1. **test automatici** (parser italiano, vocabolario, metriche di qualità, database reale con Robolectric);
-  2. **APK firmato** con R8 (uno per il telefono arm64, uno x86_64 per l'emulatore);
-  3. **test sull'emulatore Android**: carica foto e video di prova (con data e GPS), percorre la procedura guidata,
-     prova le ricerche in italiano, il visualizzatore, il lettore video e "Apri con", salva gli screenshot e
-     controlla che l'app non vada mai in crash;
-  4. solo se tutto passa, pubblica la **Release** con l'APK e le schermate.
-- Test locali: `./gradlew :domain:test testDebugUnitTest`
-- Foto di prova per l'emulatore: `tools/smoke/fixtures` (rigenerabili con `tools/smoke/make_fixtures.py`).
-- Qualità del riconoscimento sulle foto vere: Impostazioni → Avanzate → **Banco qualità**.
-- Dati geografici: `python3 tools/build_geodata.py` (eseguito automaticamente in CI).
-- La chiave in `keystore/` è una chiave **di sviluppo** usata solo per permettere gli aggiornamenti dell'APK di prova.
+## How it is built
+
+Stafir is developed by directing AI coding agents (Claude Code and OpenAI Codex). I define the product and every requirement, review each change against the previous version, and test every build on real devices and through the automated pipeline above.
+
+Working this way taught me that AI-written software has to be checked all the time: models add rules nobody asked for, change things that already worked and drift away from the original design. The quality bench and the emulator tests exist for exactly that reason.
+
+---
+
+*Author: Jacopo Abuaisheh*
