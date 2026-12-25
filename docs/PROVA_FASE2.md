@@ -3,7 +3,7 @@
 2. Aprilo e tocca **Installa**: si installa sopra la Fase 1 senza perdere nulla (le foto già analizzate vengono solo ripassate per cercare i volti).
 
 ## Novità: italiano e inglese / Italian and English
-1. L'app **segue la lingua del telefono**: italiano se il telefono è in italiano, altrimenti inglese. Si può scegliere a mano in **⚙️ Impostazioni → «Lingua»: Automatica · Italiano · English** (cambia subito, senza riavviare). Su Android 13+ funziona anche *Impostazioni di sistema → App → Stafir → Lingua*.
+1. L'app **segue la lingua del telefono**: italiano se il telefono è in italiano, altrimenti inglese. Si può scegliere a mano in **⚙️ Impostazioni → «Lingua»: Automatica · Italiano · English** (cambia subito, senza riavviare).
 2. **La ricerca capisce entrambe le lingue, sempre**: «mare in Sicilia 2024» e «sea in Sicily 2024», «estate scorsa» e «last summer», «cani a Roma» e «dogs in Rome» danno gli stessi risultati.
 3. **Comandi anche in inglese**: «create an album Canada with the photos in Canada», «put Marco's photos in the album Family», «move the screenshots to the folder Archive», «delete the screenshots from 2021», «add the selfies to favorites». Come sempre non succede nulla finché non tocchi «Esegui» / «Run».
 
